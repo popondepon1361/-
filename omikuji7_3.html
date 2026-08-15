@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豪華おみくじルーレット（回転円盤＆弓矢バージョン）</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN', 'メイリオ', sans-serif;
+            background: linear-gradient(135deg, #2b1055, #7597de);
+            color: #333;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #fff;
+            text-shadow: 0 3px 6px rgba(0,0,0,0.4);
+            margin-bottom: 25px;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 960px;
+            width: 100%;
+        }
+        .roulette-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 380px;
+        }
+        .canvas-wrapper {
+            position: relative;
+            width: 320px;
+            height: 380px;
+            margin-top: 10px;
+        }
+        canvas {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+        .spin-btn {
+            margin-top: 25px;
+            padding: 12px 35px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(45deg, #ff416c, #ff4b2b);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 65, 108, 0.4);
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.2;
+        }
+        .spin-btn .sub-text {
+            font-size: 11px;
+            font-weight: normal;
+            margin-top: 3px;
+            opacity: 0.9;
+            letter-spacing: 0.5px;
+        }
+        .spin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 65, 108, 0.6);
+        }
+        .spin-btn:disabled {
+            background: #b2bec3;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .limit-notice {
+            margin-top: 15px;
+            font-size: 15px;
+            color: #d63031;
+            font-weight: bold;
+            display: none;
+            text-align: center;
+            line-height: 1.4;
+            background: #ffeaa7;
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 1px solid #fdcb6e;
+        }
+
+        .settings-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        label.section-label {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+        
+        .mode-options {
+            display: flex;
+            gap: 10px;
+            background: #f1f2f6;
+            padding: 6px;
+            border-radius: 12px;
+        }
+        .mode-option {
+            flex: 1;
+            text-align: center;
+        }
+        .mode-option input[type="radio"] {
+            display: none;
+        }
+        .mode-option label {
+            display: block;
+            padding: 10px 8px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #57606f;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mode-option input[type="radio"]:checked + label {
+            background: #6c5ce7;
+            color: #ffffff;
+            box-shadow: 0 3px 8px rgba(108, 92, 231, 0.3);
+        }
+
+        select {
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+            background: #fff;
+            width: 100%;
+            height: 480px;
+        }
+        select option {
+            padding: 11px 14px;
+            border-radius: 6px;
+            margin-bottom: 4px;
+            cursor: pointer;
+        }
+        select option:checked {
+            background-color: #6c5ce7 !important;
+            color: #ffffff !important;
+            font-weight: bold;
+        }
+        select:focus {
+            border-color: #6c5ce7;
+        }
+
+        .result-card {
+            margin-top: 30px;
+            background: #fff;
+            width: 100%;
+            max-width: 830px;
+            border-radius: 20px;
+            padding: 25px 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-fortune {
+            font-size: 36px;
+            font-weight: bold;
+            color: #d63031;
+            margin-bottom: 10px;
+        }
+        .result-style-tag {
+            display: inline-block;
+            background: #ffeaa7;
+            color: #d35400;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+        .result-comment {
+            font-size: 17px;
+            color: #2d3436;
+            line-height: 1.6;
+            background: #f8f9fa;
+            padding: 18px;
+            border-radius: 12px;
+            border-left: 5px solid #d63031;
+            text-align: left;
+        }
+        
+        .audio-btn {
+            margin-top: 15px;
+            padding: 8px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #6c5ce7;
+            background: #f1f0ff;
+            border: 2px solid #6c5ce7;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .audio-btn:hover {
+            background: #6c5ce7;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>⛩️ 豪華おみくじ（回転ルーレット＆弓矢版） ⛩️</h1>
+
+    <div class="main-container">
+        <div class="roulette-section">
+            <div class="canvas-wrapper">
+                <canvas id="wheel" width="320" height="380"></canvas>
+            </div>
+            <button id="spin-btn" class="spin-btn" onclick="shootArrow()">
+                矢を放つ！
+                <span class="sub-text">Shoot the Arrow!</span>
+            </button>
+            <div id="limit-notice" class="limit-notice">
+                ⚠️ Omikuji can only be drawn once a day.<br>Please try again tomorrow!
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="setting-group">
+                <label class="section-label">🎯 抽選モードの選択</label>
+                <div class="mode-options">
+                    <div class="mode-option">
+                        <input type="radio" id="mode-once" name="play-mode" value="once" checked onchange="handleModeChange()">
+                        <label for="mode-once">一日一回</label>
+                    </div>
+                    <div class="mode-option">
+                        <input type="radio" id="mode-unlimited" name="play-mode" value="unlimited" onchange="handleModeChange()">
+                        <label for="mode-unlimited">一日何回でも</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label for="style-select" class="section-label">🎭 おみくじの語調・言語を選択</label>
+                <select id="style-select" size="10">
+                    <option value="yakuza" selected>怖いお兄さん風 🕶️</option>
+                    <option value="yamamoto">山本太郎風 🎤</option>
+                    <option value="kakuei">田中角栄風 扇子</option>
+                    <option value="priest">神父様風 ✝️</option>
+                    <option value="lady">すましたレディ風 💄</option>
+                    <option value="maiko">舞妓さん風 👘</option>
+                    <option value="osaka">大阪弁風 🐙</option>
+                    <option value="english">English (US Style) 🍔</option>
+                    <option value="spanish">Español (Spanish Style) 💃</option>
+                    <option value="french">Français (French Style) 🥐</option>
+                    <option value="korean">한국어 (K-Style) 🇰🇷</option>
+                    <option value="chinese">中文 (Chinese Style) 🇨🇳</option>
+                    <option value="hindi">हिन्दी (Hindi Style) 🇮🇳</option>
+                    <option value="arabic">العربية (Arabic Style) 🇸🇦</option>
+                    <option value="russian">Русский (Russian Style) 🪆</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-card" class="result-card">
+        <span id="result-style-tag" class="result-style-tag"></span>
+        <div id="result-fortune" class="result-fortune"></div>
+        <div id="result-comment" class="result-comment"></div>
+        <button class="audio-btn" onclick="speakCurrentResult()">🔊 音声をもう一度聴く</button>
+    </div>
+
+<script>
+    const items = ["超大吉", "大吉", "吉", "中吉", "小吉", "末吉", "凶", "超凶"];
+
+    const fortuneMessages = {
+        yakuza: {
+            name: "怖いお兄さん風 🕶️",
+            lang: "ja-JP",
+            messages: {
+                "超大吉": "おいおい凄すぎるぜ！天上の頂点取っちまったじゃねぇか！今日の兄貴に逆らえる奴なんざ、この世に一人もいねぇ！【ラッキーアイテム：純金のブレスレット】",
+                "大吉": "ハッタリ抜きで天下取れる超・大金星だぜぇ！今日の勢いのまま、ドカンとデッカい勝負かけに行ってこい！【ラッキーアイテム：サングラスと金のネックレス】",
+                "吉": "ええ風が吹いてやがるじゃねぇか。調子こいて脚すくわれんよう、スジ通してきっちりシノギ削れば大儲け間違いナシだぞ！【ラッキーアイテム：焼き肉定食（ライスの大盛り）】",
+                "中吉": "悪くねぇ、上々だ。兄弟、どっしり構えて待ってりゃあ向こうから勝手にイイ話が転がり込んでくるぜ。焦るんじゃねぇぞ！【ラッキーアイテム：缶コーヒー（微糖）】",
+                "小吉": "ボチボチってトコだな。無茶なヤマ張るとケジメつけさせられるから、今日は大人しく子分の面倒でも見てな！【ラッキーアイテム：メンチカツ】",
+                "末吉": "ギリギリセーフって顔してんな。油断してると後ろから刺されるぞ！足元すくわれんよう、気を引き締めて街歩けや！【ラッキーアイテム：歯みがきセット】",
+                "凶": "オイオイ…顔に死相が出てるぞ。ヘタ打つ前に今日は家でおとなしくドスでも磨いてろ！外に出たらロクなことにならん！【ラッキーアイテム：塩とファブリーズ】",
+                "超凶": "何やってんだバカヤロー！地獄の底まで叩き落とされた気分だな！今日は一歩も外に出ず、神棚にお祈りでもしてな！【ラッキーアイテム：厄除けの大盛りの塩】"
+            }
+        },
+        yamamoto: {
+            name: "山本太郎風 🎤",
+            lang: "ja-JP",
+            messages: {
+                "超大吉": "皆さん聞いてください！完全に覚醒しました！超大吉です！あなたを阻む障壁はもはや存在しません！今すぐ立ち上がり、希望の未来を勝ち取りに行こうではありませんか！【ラッキーアイテム：メガホンと白いマイク】",
+                "大吉": "素晴らしい！大吉です！あなたの圧倒的なエネルギーが、周りの人々を巻き込んで社会を動かしていきます！自信を持って突き進んでください！【ラッキーアイテム：ピンクのポスター】",
+                "吉": "手応えを感じています！吉です！一歩一歩、着実に前進していますよ！声を上げ続け、あなたの情熱を届けていきましょう！【ラッキーアイテム：スニーカー】",
+                "中吉": "悪くありません！中吉です！現状維持にとどまらず、ここからどう変革を起こすかが勝負です！あなたの選択にかかっています！【ラッキーアイテム：熱いお茶】",
+                "小吉": "小吉です。焦ってはいけません。じっくりと足元を固め、爪を研ぐ時間です。次なる大きな波に備えましょう！【ラッキーアイテム：メモ帳とペン】",
+                "末吉": "末吉です。厳しい状況かもしれませんが、諦めたらそこで終わりです！今こそ踏ん張りどころ、あなたなら乗り越えられます！【ラッキーアイテム：栄養ドリンク】",
+                "凶": "厳しい結果が出ました、凶です！しかし落ち込んでいる暇はありません！この危機をチャンスに変える、それが私たちの闘いです！【ラッキーアイテム：冷たいおしぼり】",
+                "超凶": "超凶…！緊急事態です！完全なる非常事態宣言です！無謀な行動は直ちに中止し、身を守ることを最優先にしてください！【ラッキーアイテム：非常用持ち出し袋】"
+            }
+        },
+        kakuei: {
+            name: "田中角栄風 扇子",
+            lang: "ja-JP",
+            messages: {
+                "超大吉": "よし、超大吉だ！天下御免の絶好調、これに勝るものはない！決断と実行だ、迷わずドーンとでかい計画を推し進めろ！頼んだぞ！【ラッキーアイテム：黒塗りの高級車】",
+                "大吉": "いいか、大吉だぞ！運気は最高潮だ。細かいことにガタガタ言わず、度胸を決めて話をつまとめてこい！ワシが保証する！【ラッキーアイテム：扇子と高級座布団】",
+                "吉": "よしよし、吉だな。義理と人情を忘れんければ、おのずと結果はついてくる。仲間を大切にしてドッシリ構えておけ！【ラッキーアイテム：羊羹とお茶】",
+                "中吉": "中吉か、まあ悪くない。焦って突っ走るとろくなことがないからな、しっかり裏回しをして準備を整えておけよ！【ラッキーアイテム：手帳と万年筆】",
+                "小吉": "小吉だな。世の中そう甘くはないが、地道な根回しを怠らなければ道は開ける。コツコツやることだ！【ラッキーアイテム：文鎮】",
+                "末吉": "末吉か。今は我慢の時だな。無理な注文は断って、自分の陣地をしっかり守ることに専念しろ！【ラッキーアイテム：のど飴】",
+                "凶": "うーむ、凶が出たか。ヘタに動くと大火傷するぞ。今日は大人しく座敷でうまいものでも食って、時が来るのを待て！【ラッキーアイテム：熱い煎茶】",
+                "超凶": "超凶だと！？こりゃあ大荒れの天界だ！ヘタに動けば一発アウトだぞ！今日はてこでも動かず、じっと耐え忍べ！【ラッキーアイテム：頑丈な金庫】"
+            }
+        },
+        priest: {
+            name: "神父様風 ✝️",
+            lang: "ja-JP",
+            messages: {
+                "超大吉": "おお、なんという奇跡！超大吉です！天の祝福が満ちあふれ、あなたの行く手には限りない光が与えられています。主の愛に深く感謝しなさい。【ラッキーアイテム：純銀のロザリオ】",
+                "大吉": "アーメン…！最高の恵みです。天からの聖なる光が、今日のあなたを燦然と照らしています。あなたの歩む道には奇跡と祝福が満ちあふれるでしょう。【ラッキーアイテム：銀の十字架と焼きたてのパン】",
+                "吉": "主の平和があなたとともにありますように。日頃のあなたの誠実な行いが、美しい実を結ぶ日となるでしょう。感謝の祈りを捧げ、心穏やかにお過ごしください。【ラッキーアイテム：聖書とキャンドル】",
+                "中吉": "静かなる祝福を感じます。焦る必要はありません。迷った時は心の声に耳を傾けなさい。主はいつでもあなたを見守っておられます。【ラッキーアイテム：温かいハーブティー】",
+                "小吉": "ささやかですが、尊い恵みがあります。小さな親切を誰かに分け与えることで、あなたの心も温かい光で満たされることでしょう。【ラッキーアイテム：白いハンカチ】",
+                "末吉": "試練の兆しが見えますが、恐れることはありません。祈りを捧げ、謙虚な姿勢を保つことで、あらゆる困難は静かに過ぎ去るでしょう。【ラッキーアイテム：ステンドグラスの雑貨】",
+                "凶": "おお、迷える子羊よ…不安に心を痛めることはありません。苦難はあなたがより強く、優しくなるための糧なのです。今日は靜かに心を整えなさい。【ラッキーアイテム：讃美歌のCDとアロマオイル】",
+                "超凶": "深い闇の試練が訪れています…しかし望みを捨ててはなりません。ひざまずき、深く祈りを捧げることで、きっと救いの光が差し込むでしょう。【ラッキーアイテム：聖水と白いろうそく】"
+            }
+        },
+        lady: {
+            name: "すましたレディ風 💄",
+            lang: "ja-JP",
+            messages: {
+                "超大吉": "あらま！極上の超大吉ですわ！今日のあなたは誰もが見惚れる完璧な輝きを放っていますの。さあ、最高の栄誉を勝ち取りにいらっしゃい。【ラッキーアイテム：ダイヤモンドのネックレス】",
+                "大吉": "あら、素晴らしいわ！世界は今日のあなたを中心に回っていると言っても過言ではありませんわ。最高のドレスを着て、胸を張って歩みなさい。【ラッキーアイテム：高級ハイヒールと赤リップ】",
+                "吉": "とてもエレガントで素敵な運気ですこと。アフタヌーンティーでも楽しみながら、ゆったりと優雅な時間をお過ごしになってね。【ラッキーアイテム：アールグレイティー】",
+                "中吉": "まずまずの幸運ですわ。小さな日常の美しさに感謝するしなやかさが、あなたの気品をさらに引き立ててくれますの。【ラッキーアイテム：シルクのハンカチ】",
+                "小吉": "控えめな幸運ですけれど、それもまた乙なもの。焦って高望みなどせず、上品にお過ごしあそばせ。【ラッキーアイテム：ハンドクリーム】",
+                "末吉": "あら、少し注意が必要な一日になりそうですわ。ヒールを溝に引っかけないよう、お足元にはくれぐれもお気をつけ遊ばせ。【ラッキーアイテム：折りたたみ傘】",
+                "凶": "まあ、なんて宜しくない結果ですこと…でもお気を落とさずに。お気に入りの香水を一吹きして、悪運なんて吹き飛ばしてしまいましょう！【ラッキーアイテム：ラベンダーのアロマ】",
+                "超凶": "信じられませんわ、超凶だなんて！お見苦しい災難に遭う前に、今日はお屋敷から一歩も出ずにハーブティーでも召し上がれ。【ラッキーアイテム：シルクのパジャマ】"
+            }
+        },
+        maiko: {
+            name: "舞妓さん風 👘",
+            lang: "ja-JP",
+            messages: {
+                "超大吉": "まあ！夢のような超大吉でおすえ！こんなにめでたい日どすもの、舞妓仲間と一緒にお祝いさせてもらいますわ〜！【ラッキーアイテム：金の髪飾りと最高級のお着物】",
+                "大吉": "おめでとうさんでございます〜！おきばりやす、最高の大吉でおすえ！お座敷も街歩きも、今日はうちが世界で一番幸せな心地がいたしますわ〜。【ラッキーアイテム：ぽっくり下駄とお花のカンザシ】",
+                "吉": "まあ、ええおみくじを出してくれはって、おおきに〜。はんなりとした吉の運気でおす。お茶やお菓子をよばれて、ゆったり過ごしとおくれやす。【ラッキーアイテム：季節の生菓子とお抹茶】",
+                "中吉": "中吉でおすえ。焦らんと自分のペースでお稽古に励むのが一番どす。お師匠さんにも褒められるような、ええ日になりそうでおす。【ラッキーアイテム：彩り豊かな京あめ】",
+                "小吉": "控えめな小吉でおす。鴨川のお散歩でもしながら、風の音に耳をすませておくれやす。小さな幸せが見つかりますえ。【ラッキーアイテム：可愛らしい刺繍の手ぬぐい】",
+                "末吉": "末吉でおすなぁ。お座敷のお手伝いも焦ったらあきまへん。お座布団を正して、静かにお出番を待つのがよろしおすえ。【ラッキーアイテム：あぶらとり紙】",
+                "凶": "あらま…凶が出てしまいましたか。でも、お気になさらいで下さんせ。今日はおうちでぬくぬくして、悪運をやり過ごしましょね。【ラッキーアイテム：厄除けの京お守り】",
+                "超凶": "堪忍しておくれやす、超凶どす…！えらい災難に見舞われんよう、お稽古もお休みして靜かにお篭りするのが一番どす。【ラッキーアイテム：塩とほうじ茶】"
+            }
+        },
+        osaka: {
+            name: "大阪弁風 🐙",
+            lang: "ja-JP",
+            messages: {
+                "超大吉": "うわっ！超大吉出たで！半端やないでこれ！宝くじ買ったら当たるんちゃうか！？今すぐ街出て天下取ってこい！【ラッキーアイテム：金ピカの豹柄スーツ】",
+                "大吉": "めっちゃ大吉やんけ！最高や！今日のお前、何やっても大爆笑と大儲け間違いなしやで！今すぐ街出てタコ焼き100個喰うて祝え！【ラッキーアイテム：紅生姜たっぷりのたこ焼き】",
+                "吉": "ええ感じやで〜！ツッコミのキレも冴え渡って人気者間違いなしや！このイケイケのノリのまま突き進んだったらええねん！【ラッキーアイテム：豹柄の小物】",
+                "中吉": "中吉やな！まあまあええやん！お店で値切り交渉したらオマケしてもらえるかも知れへんで！知らんけど！【ラッキーアイテム：551の豚まん】",
+                "小吉": "ボチボチやな〜。バナナの皮で滑ってコケんように気ぃつけや！まあ滑っても笑いに変えたらお前の勝ちや！【ラッキーアイテム：お笑い番組】",
+                "末吉": "ギリギリ末吉かいな！まあ人生「知らんけど」の精神で乗り切ったらなんとかなるわ！肩の力抜いていきや！【ラッキーアイテム：飴ちゃん】",
+                "凶": "アカン！凶出てもうたやんけ！まあ凶なんてオイシイネタ引いたと思て笑い飛ばしたら運気ひっくり返るからドンマイや！【ラッキーアイテム：お好み焼きソース】",
+                "超凶": "ギャーッ！超凶やんけ！どないすんねん！今日は家から一歩も出んと布団かぶって寝とけ！命大事にな！【ラッキーアイテム：メガ盛りの塩とたこ焼き器】"
+            }
+        },
+        english: {
+            name: "English (US Style) 🍔",
+            lang: "en-US",
+            messages: {
+                "超大吉": "ULTIMATE JACKPOT! You are unstoppable today! The universe is bowing down to your greatness! Go make history, absolute legend! [Lucky Item: Golden Trophy & Diamond Ring]",
+                "大吉": "AMAZING! YOU HIT THE JACKPOT! Everything you do today will be legendary! Grab a giant coffee and go conquer the world! [Lucky Item: Double Cheeseburger & Large Iced Coffee]",
+                "吉": "FEELS LIKE A WINNER! High vibes only today! Your confidence is sky-high, so go hit the gym or nail that presentation! [Lucky Item: Fresh Donuts & Sports Drink]",
+                "中吉": "SOLID GOLD DAY! Smooth sailing, zero stress, and pure good vibes. Enjoy a relaxing walk in the park with a friend! [Lucky Item: Crispy French Fries & Milkshake]",
+                "小吉": "NICE AND EASY! Good things come in small packages today. Enjoy the little everyday wins! [Lucky Item: Crunchy Chocolate Chip Cookie]",
+                "末吉": "TAKE A CHILL PILL! Don't rush into big plays today. Sit back, stream your favorite show, and recharge! [Lucky Item: Cozy Hoodie & Hot Cocoa]",
+                "凶": "OOF, ROUGH DAY! But hey, rub some dirt on it and keep walking! Treat yourself to pizza! [Lucky Item: Pepperoni Pizza with Extra Cheese]",
+                "超凶": "CRITICAL EMERGENCY! Stay in bed, do NOT make any major moves! Order takeout and stay safe! [Lucky Item: Extra Large Blanket & Hot Soup]"
+            }
+        },
+        spanish: {
+            name: "Español (Spanish Style) 💃",
+            lang: "es-ES",
+            messages: {
+                "超大吉": "¡SÚPER SÚPER FORTUNA! ¡Increíble! Hoy el mundo entero baila a tu ritmo. ¡Sal a la calle y triunfa con toda la energía del mundo! [Objeto de la suerte: Traje dorado y Churros]",
+                "大吉": "¡EXCELENTE DÍA! ¡La suerte absoluta está de tu lado! Todo lo que intentes hoy será un éxito rotundo. ¡A disfrutar! [Objeto de la suerte: Jamón ibérico y Sangría]",
+                "吉": "¡MUY BUENA SUERTE! Vibras muy positivas. Un día perfecto para compartir sonrisas con tus amigos y celebrar. [Objeto de la suerte: Paella deliciosa]",
+                "中吉": "¡BUENA SUERTE! Todo fluye de maravilla y sin contratiempos. Tómate una siesta y disfruta de los pequeños placeres. [Objeto de la suerte: Café con leche]",
+                "小吉": "¡UN POCO DE SUERTE! Un día tranquilo y agradable. Cuidado con las prisas, camina a tu propio ritmo. [Objeto de la suerte: Galletas de chocolate]",
+                "末吉": "¡MANTÉN LA CALMA! No arriesgues demasiado hoy. Es un buen momento para descansar y recargar energías. [Objeto de la suerte: Té de manzanilla]",
+                "凶": "¡MALA SUERTE! Un día un poco complicado, pero no te preocupes, ¡la tormenta pasará pronto! ¡Animo! [Objeto de la suerte: Chocolate caliente]",
+                "超凶": "¡SÚPER MALA SUERTE! ¡Emergencia! Hoy no salgas de casa, ponte cómodo en el sofá y mantente a salvo. [Objeto de la suerte: Manta suave]"
+            }
+        },
+        french: {
+            name: "Français (French Style) 🥐",
+            lang: "fr-FR",
+            messages: {
+                "超大吉": "EXTRAORDINAIRE! Une chance monumentale! Aujourd'hui, vous êtes la star absolue. Le monde vous appartient, profitez-en! [Objet fétiche: Coupe en or et Champagne]",
+                "大吉": "MAGNIFIQUE! Une journée remplie de succès et d'élégance. Tout vous réussit à merveille, bravez le monde avec le sourire! [Objet fétiche: Croissant chaud et Café au lait]",
+                "吉": "TRÈS BONNE CHANCE! Une belle harmonie vous entoure. Profitez d'une douce journée avec vos proches. [Objet fétiche: Macarons colorés]",
+                "中吉": "BONNE CHANCE! Une journée paisible et agréable. Prenez le temps de savourer chaque moment avec élégance. [Objet fétiche: Tasse de thé parfumée]",
+                "小吉": "PETITE CHANCE! De doux petits bonheurs viendront embellir votre journée. Restez calme et serein. [Objet fétiche: Baguette fraîche]",
+                "末吉": "ATTENTION! Ne vous préservez pas trop aujourd'hui. Prenez le temps de vous reposer et d'écouter votre cœur. [Objet fétiche: Chocolat chaud]",
+                "凶": "DOMMAGE! Une journée un peu difficile, mais gardez votre sang-froid et votre élégance naturelle! [Objet fétiche: Parfums d'ambiance]",
+                "超凶": "CATASTROPHE! Restez bien au chaud chez vous aujourd'hui. Laissez passer l'orage en lisant un bon livre. [Objet fétiche: Plaid douillet]"
+            }
+        },
+        korean: {
+            name: "한국어 (K-Style) 🇰🇷",
+            lang: "ko-KR",
+            messages: {
+                "超大吉": "초대길! 역대급 대박! 온 우주의 기운이 당신을 향해 빛나고 있어요! 오늘 당신은 그 누구도 막을 수 없는 완벽한 주인공입니다! [행운의 아이템: 황금 열쇠와 샤넬 가방]",
+                "大吉": "대길! 완전 대박! 인생 샷 찍기 딱 좋은 최고로 빛나는 하루예요! 모든 운이 당신 편이니 망설이지 말고 하고 싶은 거 다 해보세요! [행운의 아이템: 한강 라면과 치킨]",
+                "吉": "길! 기분 좋은 설렘이 가득한 날! 좋은 사람들과 소통하고 웃다 보면 생각지도 못한 기분 좋은 선물이 찾아올 거예요. [행운의 아이템: 달콤한 떡볶이와 쿨피스]",
+                "中吉": "중길! 무난하고 평화로운 힐링 데이! 맛있는 디저트 먹으면서 최애 음악을 들으면 운이 더 상승할 거예요. [행운의 아이템: 아이스 아메리카노]",
+                "小吉": "소길! 소소하지만 확실한 행복이 기다리고 있어요! 일상의 작고 소중한 기쁨들을 발견하며 미소를 지어보세요! [행운의 아이템: 촉촉한 마스크팩]",
+                "末吉": "말길! 너무 조급해하지 마세요~ 오늘은 무리하게 욕심내지 말고, 따뜻한 찻집에서 여유를 가지며 쉬어가세요! [행운의 아이템: 따뜻한 율무차]",
+                "凶": "흉… 속상해하지 마세요! 원래 비 온 뒤에 땅이 더 굳어지는 법이에요. 오늘은 맛있는 거 듬뿍 먹고 푹 쉬기! [행운의 아이템: 달콤한 초콜릿]",
+                "超凶": "초흉… 긴급 상황! 오늘은 가급적 집에서 안전하게 보내는 것이 최선입니다. 자신을 다독이며 힐링에만 전념하세요! [행운의 아이템: 폭신한 수면 바지]"
+            }
+        },
+        chinese: {
+            name: "中文 (Chinese Style) 🇨🇳",
+            lang: "zh-CN",
+            messages: {
+                "超大吉": "超大吉！鸿运当头，神光普照！今天您就是天选之子，做什么都能取得空前的巨大成功！勇往直前吧！【幸运物品：纯金貔貅与大红袍茶】",
+                "大吉": "大吉大利，锦鲤附体！今天您的运势如日中天，紫气东来！无论是求财还是立业都顺风顺水，抓紧时机大展宏图吧！【幸运物品：红红火火的年糕与红包】",
+                "吉": "吉星高照，喜气洋洋！周围充满了积极和和谐的气场。多与家人朋友聚聚，不仅能分享喜悦，还能带来意想不到的好运！【幸运物品：香气扑鼻的茉莉花茶】",
+                "中吉": "中吉！和气生财，平平安安。生活处处充满温馨与小确幸。脚踏实地做好手头的事，稳中求进才是大智慧。【幸运物品：热腾腾的鲜肉大包】",
+                "小吉": "小吉！小福小贵，顺其自然。会有意想不到的小惊喜在不经意间降临。心态放轻松，享受这舒适愉快的一天吧。【幸运物品：正宗高山乌龙茶】",
+                "末吉": "末吉！退一步海阔天空。今天不宜盲目跟风或作重大决定，宁静致远，蓄力以待才是明智之举。【幸运物品：热气腾腾的饺子】",
+                "凶": "凶… 否极泰来，坏运气走到尽头就是好运的开始！今天不妨吃顿好的放松一下，洗个热水澡，明天又是充满希望的一天！【幸运物品：麻辣鲜香的麻婆豆腐】",
+                "超凶": "超凶！诸事不宜，静观其变。今天切勿轻举妄动，安分守己，在家好好休息才是上上之策！【幸运物品：保平安的太岁符】"
+            }
+        },
+        hindi: {
+            name: "हिन्दी (Hindi Style) 🇮🇳",
+            lang: "hi-IN",
+            messages: {
+                "超大吉": "अद्भुत भाग्य! आज आपका दिन बेहद शानदार है! ब्रह्मांड की सभी शक्तियां आपके साथ हैं। सफलता आपके कदम चूमेगी! [भाग्यशाली वस्तु: गरम चाय और समोसा]",
+                "大吉": "महान भाग्य! आज आपके सभी कार्य सिद्ध होंगे। अपनी ऊर्जा का सही उपयोग करें और नई ऊंचाइयों को छूएं! [भाग्यशाली वस्तु: मीठी जलेबी]",
+                "吉": "शुभ भाग्य! आज का दिन खुशी और शांति से भरा रहेगा। अपनों के साथ अच्छा समय बिताएं। [भाग्यशाली वस्तु: केसर का दूध]",
+                "中吉": "मध्यम भाग्य! दिन सामान्य और सुखद रहेगा। धैर्य बनाए रखें और अपने काम में ध्यान दें。 [भाग्यशाली वस्तु: हरी इलायची]",
+                "小吉": "थोड़ा भाग्य! छोटी-छोटी खुशियों का आनंद लें। जल्दबाजी से बचें और मुस्कुराते रहें。 [भाग्यशाली वस्तु: नारियल पानी]",
+                "末吉": "सावधान रहें! आज कोई बड़ा निर्णय न लें। आराम करें और शांति से दिन बिताएं。 [भाग्यशाली वस्तु: तुलसी की पत्ती]",
+                "凶": "कठिन समय! निराश न हों, यह समय भी बीत जाएगा। आज घर पर रहें और आराम करें。 [भाग्यशाली वस्तु: ताज़ा फल]",
+                "超凶": "अत्यंत कठिन समय! आज बिल्कुल भी जोखिम न लें। शांत रहें और ईश्वर का ध्यान करें。 [भाग्यशाली वस्तु: गंगाजल]"
+            }
+        },
+        arabic: {
+            name: "العربية (Arabic Style) 🇸🇦",
+            lang: "ar-SA",
+            messages: {
+                "超大吉": "حظ خارق للمألوف! اليوم يومك المميز بشكل لا يصدق! النجوم تبتسم لك، امضِ قدمًا وحقق أحلامك بنجاح! [العنصر المحظوظ: قهوة عربية مع تمر]",
+                "大吉": "حظ ممتاز! يوم مليء بالبركة والنجاح. كل ما تقوم به اليوم سينتهي بالخير والتوفيق. [العنصر المحظوظ: عطر العود الفاخر]",
+                "吉": "حظ جيد جدًا! طاقة إيجابية تحيط بك. استمتع بوقتك مع عائلتك وأصدقائك. [العنصر المحظوظ: الشاي بالنعناع]",
+                "中吉": "حظ متوسط! يوم هادئ ومريح. لا تستعجل الأمور ودع كل شيء يسير بسلام. [العنصر المحظوظ: المكسرات الطازجة]",
+                "小吉": "حظ بسيط! ستستمتع بلحظات صغيرة جميلة اليوم. ابتسم وکن متفائلاً. [العنصر المحظوظ: حبات الزيتون]",
+                "末吉": "توخَّ الحذر! لا تتخذ قرارات حاسمة اليوم. خذ قسطًا من الراحة وراجع خططك. [العنصر المحظوظ: العسل الطبيعي]",
+                "凶": "حظ سيئ! يوم قد يحمل بعض التحديات، لكن لا تقلق فالصبر مفتاح الفرج. [العنصر المحظوظ: الماء البارد]",
+                "超凶": "حظ سيئ للغاية! ابقَ في المنزل اليوم وتجنب أية مخاطرة. استرخِ وانتظر غدًا المشرق. [العنصر المحظوظ: الوسادة المريحة]"
+            }
+        },
+        russian: {
+            name: "Русский (Russian Style) 🪆",
+            lang: "ru-RU",
+            messages: {
+                "超大吉": "Сверх-удача! Невероятный триумф, комрад! Сегодня вы способны свернуть горы! Весь мир у ваших ног, действуйте смело! [Счастливый предмет: Золотой кубок и блины]",
+                "大吉": "Ура! Отличный день! Удача на вашей стороне, комрад! Сегодня у вас всё получится с первого раза. Выпейте горячего чая и идите покорять вершины! [Счастливый предмет: Горячий чай и блины]",
+                "吉": "Прекрасный день! Всё идет по плану. Главное — сохранять спокойствие и уверенность в себе, и тогда успех неизбежен! [Счастливый предмет: Сушки и варенье]",
+                "中吉": "Хороший и спокойный день! Никакой суеты. Наслаждайтесь моментом и проводите время с приятными людьми! [Счастливый предмет: Шоколадка]",
+                "小吉": "Небольшая удача! Мелочь, а приятно. Не торопитесь и будьте внимательны к деталям! [Счастливый предмет: Тёплый шарф]",
+                "末吉": "Всё под контролем! Не стоит рисковать по пустякам. Лучше отдохнуть дома и набраться сил! [Счастливый предмет: Матрёшка]",
+                "凶": "Ой-ой, день не из легких! Но настоящие герои не сдаются! Наденьте шапку-ушанку, согрейтесь и переждите бурю! [Счастливый предмет: Шапка-ушанка]",
+                "超凶": "Полный аврал! Сегодня лучше вообще не выходить из дома. Налейте горячего чая, заберитесь под плед и переждите! [Счастливый предмет: Шерстяной плед]"
+            }
+        }
+    };
+
+    const colors = ["#e74c3c", "#ff6b6b", "#4ecdc4", "#ffe66d", "#45aaf2", "#a55eea", "#fd9644", "#34495e"];
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spin-btn");
+    const resultCard = document.getElementById("result-card");
+    const limitNotice = document.getElementById("limit-notice");
+
+    const centerX = 160;
+    const centerY = 150; // 盤面の位置
+    const radius = 130;
+
+    let isSpinning = false;
+    let wheelAngle = 0;          
+    let wheelSpeed = 0;          
+    let currentSpeechText = "";
+    let currentSpeechLang = "ja-JP";
+    let calculatedFortune = "";
+
+    // 手前（画面下部）からの発射アニメーション管理用
+    let arrow = {
+        active: false,
+        stuck: false,
+        x: centerX,
+        y: 370,
+        startX: centerX,
+        startY: 370,
+        targetX: centerX,
+        targetY: centerY,
+        scale: 1.8,       // 手前では大きく
+        angle: -Math.PI / 2, // 上（奥）を向く
+        localX: 0,
+        localY: 0
+    };
+
+    function init() {
+        handleModeChange();
+        drawScene();
+    }
+
+    function handleModeChange() {
+        if (isSpinning) return;
+
+        const isOnceMode = document.getElementById("mode-once").checked;
+        const today = new Date().toDateString();
+        const lastSpinDate = localStorage.getItem("lastOmikujiDate");
+
+        if (isOnceMode && lastSpinDate === today) {
+            spinBtn.disabled = true;
+            limitNotice.style.display = "block";
+        } else {
+            spinBtn.disabled = false;
+            limitNotice.style.display = "none";
+        }
+    }
+
+    function drawScene() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 円盤描画
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(wheelAngle);
+
+        const numSegments = items.length;
+        const segmentAngle = (2 * Math.PI) / numSegments;
+
+        items.forEach((item, index) => {
+            const startAngle = index * segmentAngle;
+            const endAngle = startAngle + segmentAngle;
+
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, radius, startAngle, endAngle);
+            ctx.fillStyle = colors[index % colors.length];
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+
+            ctx.save();
+            ctx.rotate(startAngle + segmentAngle / 2);
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 15px sans-serif";
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = "rgba(0,0,0,0.6)";
+            ctx.fillText(item, radius - 20, 5);
+            ctx.restore();
+        });
+
+        // センターキャップ
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, 2 * Math.PI);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#2c3e50";
+        ctx.stroke();
+
+        // 刺さった後の矢（ルーレットの回転に同期）
+        if (arrow.stuck) {
+            drawArrow(arrow.localX, arrow.localY, arrow.angle - wheelAngle, 0.7);
+        }
+
+        ctx.restore();
+
+        // 飛行前の手前の弓、または飛行中の矢
+        if (!arrow.stuck) {
+            if (!arrow.active) {
+                // 手前の弓（待機状態）
+                drawBow(centerX, 360);
+            } else {
+                // 手前から奥へ飛んでいく矢
+                drawArrow(arrow.x, arrow.y, arrow.angle, arrow.scale);
+            }
+        }
+    }
+
+    // 弓を描画する関数
+    function drawBow(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // 弓の弧
+        ctx.beginPath();
+        ctx.arc(0, 20, 45, Math.PI * 1.2, Math.PI * 1.8);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#8e44ad";
+        ctx.stroke();
+
+        // 弦（つる）
+        ctx.beginPath();
+        ctx.moveTo(-36, -7);
+        ctx.lineTo(0, 20); // 弦をひいた状態
+        ctx.lineTo(36, -7);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ecf0f1";
+        ctx.stroke();
+
+        // つがえられた矢
+        drawArrow(0, 5, -Math.PI / 2, 1.5);
+
+        ctx.restore();
+    }
+
+    // 矢を描画する関数
+    function drawArrow(x, y, angle, scale = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(scale, scale);
+
+        // 矢の軸
+        ctx.beginPath();
+        ctx.moveTo(-40, 0);
+        ctx.lineTo(10, 0);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#d35400";
+        ctx.stroke();
+
+        // 矢尻（先端）
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(0, -7);
+        ctx.lineTo(0, 7);
+        ctx.closePath();
+        ctx.fillStyle = "#c0392b";
+        ctx.fill();
+
+        // 羽根
+        ctx.beginPath();
+        ctx.moveTo(-35, 0);
+        ctx.lineTo(-48, -10);
+        ctx.lineTo(-42, 0);
+        ctx.lineTo(-48, 10);
+        ctx.closePath();
+        ctx.fillStyle = "#f39c12";
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function shootArrow() {
+        const isOnceMode = document.getElementById("mode-once").checked;
+        const today = new Date().toDateString();
+        const lastSpinDate = localStorage.getItem("lastOmikujiDate");
+        
+        if (isOnceMode && lastSpinDate === today) {
+            alert("Omikuji can only be drawn once a day. Please try again tomorrow!");
+            return;
+        }
+
+        if (isSpinning) return;
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+
+        isSpinning = true;
+        spinBtn.disabled = true;
+        resultCard.style.display = "none";
+
+        // 回転時間を長く（スピードと減速比を設定）
+        wheelSpeed = 0.4 + Math.random() * 0.1; 
+
+        // 的の中央～中間あたりに刺さるランダム座標を設定
+        const randomHitAngle = Math.random() * Math.PI * 2;
+        const randomHitRadius = 20 + Math.random() * (radius - 40);
+
+        const targetX = centerX + randomHitRadius * Math.cos(randomHitAngle);
+        const targetY = centerY + randomHitRadius * Math.sin(randomHitAngle);
+
+        // 手前（画面下部）から奥（ target ）へ一瞬で突き刺さる設定
+        arrow.startX = centerX;
+        arrow.startY = 360;
+        arrow.targetX = targetX;
+        arrow.targetY = targetY;
+        arrow.active = false;
+        arrow.stuck = false;
+
+        const arrowFlyDuration = 180; // 約0.18秒の超高速フライトで鋭さを強調
+        const delayArrowStart = 3500;  // ルーレットがしっかり回転した後に発射
+        let startTime = null;
+        let arrowStartTime = null;
+
+        function animate(timestamp) {
+            if (!startTime) startTime = timestamp;
+
+            wheelAngle += wheelSpeed;
+            wheelSpeed *= 0.996; // 減衰を抑えてじっくり回転
+
+            const elapsed = timestamp - startTime;
+
+            if (elapsed > delayArrowStart && !arrow.active && !arrow.stuck) {
+                arrow.active = true;
+                arrowStartTime = timestamp;
+            }
+
+            if (arrow.active && !arrow.stuck) {
+                const flyElapsed = timestamp - arrowStartTime;
+                const flyProgress = Math.min(flyElapsed / arrowFlyDuration, 1);
+                
+                // 急加速して鋭く突き刺さるイージング（Quad Out）
+                const ease = 1 - Math.pow(1 - flyProgress, 2); 
+
+                arrow.x = arrow.startX + (arrow.targetX - arrow.startX) * ease;
+                arrow.y = arrow.startY + (arrow.targetY - arrow.startY) * ease;
+                
+                // 遠近感（手前から奥へ行くにつれてサイズ縮小）
+                arrow.scale = 1.6 - (1.6 - 0.7) * ease;
+
+                const dx = arrow.targetX - arrow.startX;
+                const dy = arrow.targetY - arrow.startY;
+                arrow.angle = Math.atan2(dy, dx);
+
+                if (flyProgress >= 1) {
+                    arrow.stuck = true;
+                    arrow.active = false;
+
+                    const globalX = arrow.targetX - centerX;
+                    const globalY = arrow.targetY - centerY;
+                    
+                    arrow.localX = globalX * Math.cos(-wheelAngle) - globalY * Math.sin(-wheelAngle);
+                    arrow.localY = globalX * Math.sin(-wheelAngle) + globalY * Math.cos(-wheelAngle);
+
+                    calculateResult(globalX, globalY, wheelAngle);
+                }
+            }
+
+            drawScene();
+
+            if (arrow.stuck && wheelSpeed < 0.02) {
+                isSpinning = false;
+                
+                if (isOnceMode) {
+                    localStorage.setItem("lastOmikujiDate", today);
+                    spinBtn.disabled = true;
+                    limitNotice.style.display = "block";
+                } else {
+                    spinBtn.disabled = false;
+                }
+                
+                showResult();
+            } else {
+                requestAnimationFrame(animate);
+            }
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    function calculateResult(gx, gy, currentWheelAngle) {
+        let hitWorldAngle = Math.atan2(gy, gx);
+
+        let localAngle = (hitWorldAngle - currentWheelAngle) % (2 * Math.PI);
+        if (localAngle < 0) localAngle += 2 * Math.PI;
+
+        const numSegments = items.length;
+        const segmentAngle = (2 * Math.PI) / numSegments;
+
+        const winnerIndex = Math.floor(localAngle / segmentAngle) % numSegments;
+        calculatedFortune = items[winnerIndex];
+    }
+
+    function showResult() {
+        const fortune = calculatedFortune;
+
+        const selectedStyleKey = document.getElementById("style-select").value;
+        const styleData = fortuneMessages[selectedStyleKey] || fortuneMessages.yakuza;
+
+        let comment = styleData.messages[fortune];
+
+        document.getElementById("result-style-tag").innerText = `語調 / 言語：${styleData.name}`;
+        document.getElementById("result-fortune").innerText = `✨ ${fortune} ✨`;
+        document.getElementById("result-comment").innerText = comment;
+
+        resultCard.style.display = "block";
+        resultCard.scrollIntoView({ behavior: 'smooth' });
+
+        let cleanComment = comment
+            .replace(/【ラッキーアイテム：(.*?)】/g, "。ラッキーアイテムは、$1です。")
+            .replace(/\[Lucky Item: (.*?)\]/g, ". Lucky item is $1.")
+            .replace(/\[Objeto de la suerte: (.*?)\]/g, ". Objeto de la suerte: $1.")
+            .replace(/\[Objet fétiche: (.*?)\]/g, ". Objet fétiche: $1.")
+            .replace(/\[행운의 아이템: (.*?)\]/g, ". 행운의 아이템은 $1입니다.")
+            .replace(/\[भाग्यशाली वस्तु: (.*?)\]/g, ". भाग्यशाली वस्तु: $1.")
+            .replace(/\[العنصر المحظوظ: (.*?)\]/g, ". العنصر المحظوظ: $1.")
+            .replace(/\[Счастливый предмет: (.*?)\]/g, ". Счастливый предмет: $1.")
+            .replace(/[\u{1F300}-\u{1F9FF}]/gu, '')
+            .replace(/[！!]+/g, '！ ')
+            .replace(/[？?]+/g, '？ ');
+
+        currentSpeechText = `${fortune}！ ${cleanComment}`;
+        currentSpeechLang = styleData.lang || "ja-JP";
+
+        speakCurrentResult();
+    }
+
+    function speakCurrentResult() {
+        if (!('speechSynthesis' in window)) return;
+
+        try {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(currentSpeechText);
+            utterance.lang = currentSpeechLang;
+            utterance.rate = 0.95;
+            utterance.pitch = 1.0;
+            window.speechSynthesis.speak(utterance);
+        } catch (e) {
+            console.error("音声読み上げエラー:", e);
+        }
+    }
+
+    // 画面初期化
+    window.onload = function() {
+        init();
+    };
+</script>
+
+</body>
+</html>

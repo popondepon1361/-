@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>9x9 メガスロット - 波紋ストップVer.</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background-color: #0b0c10;
+      color: #fff;
+      margin: 0;
+      padding: 10px 0;
+      user-select: none;
+    }
+
+    h1 {
+      margin-top: 0;
+      margin-bottom: 2px;
+      text-shadow: 0 0 15px #00f0ff;
+      color: #00f0ff;
+      font-size: 2rem;
+      letter-spacing: 2px;
+    }
+
+    .made-by-ai {
+      font-size: 1.2rem;
+      font-weight: 900;
+      letter-spacing: 4px;
+      margin-bottom: 12px;
+      animation: colorCycleAi 4s infinite steps(1);
+    }
+
+    @keyframes colorCycleAi {
+      0% { color: #ffffff; text-shadow: 0 0 10px #ffffff; }
+      25% { color: #ffee00; text-shadow: 0 0 10px #ffee00; }
+      50% { color: #0099ff; text-shadow: 0 0 10px #0099ff; }
+      75% { color: #00ff66; text-shadow: 0 0 10px #00ff66; }
+    }
+
+    .score-board {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 10px;
+      background: #1f2833;
+      padding: 8px 20px;
+      border-radius: 12px;
+      border: 2px solid #66fcf1;
+      box-shadow: 0 0 20px rgba(102, 252, 241, 0.3);
+    }
+
+    .score-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .score-label { font-size: 0.75rem; color: #c5c6c7; }
+    .score-value { font-size: 1.5rem; font-weight: bold; color: #45f3ff; text-shadow: 0 0 8px #45f3ff; }
+
+    .door-frame {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(9, 42px);
+      grid-template-rows: repeat(9, 42px);
+      gap: 4px;
+      padding: 10px;
+      background: linear-gradient(145deg, #1f2833, #0b0c10);
+      border: 4px solid #45a29e;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.9);
+    }
+
+    .block {
+      width: 42px;
+      height: 42px;
+      background-color: #121212;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      border: 1.5px solid #2c3540;
+      transition: background-color 0.05s, border-color 0.05s, transform 0.08s ease-out;
+      position: relative;
+    }
+
+    .block.stopped { background-color: #1c232d; border-color: #45a29e; }
+    .block.just-stopped { transform: scale(1.2); border-color: #66fcf1; background-color: #3a506b; z-index: 5; }
+    .block.win {
+      background-color: #ffe600 !important;
+      border-color: #ff0055 !important;
+      animation: flash 0.18s infinite alternate !important;
+      z-index: 10 !important;
+    }
+
+    @keyframes flash {
+      0% { transform: scale(1); box-shadow: 0 0 5px #ffe600; }
+      100% { transform: scale(1.15); box-shadow: 0 0 20px #ff0055, 0 0 30px #ffe600; }
+    }
+
+    @keyframes spin {
+      0% { transform: translateY(-3px); }
+      50% { transform: translateY(3px); }
+      100% { transform: translateY(-3px); }
+    }
+
+    .block.spinning { animation: spin 0.04s linear infinite; opacity: 0.65; }
+
+    .effect-overlay {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      font-size: 2rem; font-weight: 900;
+      text-align: center; white-space: nowrap;
+      pointer-events: none; z-index: 20;
+      transition: transform 0.2s, opacity 0.3s;
+      opacity: 0; text-shadow: 0 0 20px #000;
+    }
+
+    .effect-overlay.show { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+
+    .controls-container {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #status { font-size: 1rem; font-weight: bold; color: #66fcf1; height: 1.4rem; }
+
+    .switch { position: relative; display: inline-block; width: 75px; height: 40px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #e63946; transition: .4s;
+      border-radius: 40px; box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+    }
+    .slider:before {
+      position: absolute; content: "";
+      height: 32px; width: 32px;
+      left: 4px; bottom: 4px;
+      background-color: white; transition: .4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider { background-color: #00e676; }
+    input:checked + .slider:before { transform: translateX(35px); }
+
+    .disclaimer {
+      margin-top: 15px; font-size: 1.1rem; font-weight: 900;
+      padding: 6px 16px; border-radius: 20px; border: 1.5px solid;
+      animation: colorCycleDisclaimer 3s infinite steps(1);
+    }
+
+    @keyframes colorCycleDisclaimer {
+      0% { color: #ff3366; border-color: #ff3366; }
+      33% { color: #ffee00; border-color: #ffee00; }
+      66% { color: #00ff66; border-color: #00ff66; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>9×9 SAMIDARE SLOT</h1>
+  <div class="made-by-ai">MADE BY AI</div>
+
+  <div class="score-board">
+    <div class="score-item">
+      <span class="score-label">持ち点 (BET: 10)</span>
+      <span class="score-value" id="credit">1000</span>
+    </div>
+    <div class="score-item">
+      <span class="score-label">前回の獲得点</span>
+      <span class="score-value" id="lastWin">0</span>
+    </div>
+    <div class="score-item">
+      <span class="score-label">TOTAL SPINS</span>
+      <span class="score-value" id="playCountDisplay">0</span>
+    </div>
+  </div>
+
+  <div class="door-frame" id="doorFrame">
+    <div class="effect-overlay" id="effectOverlay"></div>
+  </div>
+
+  <div class="controls-container">
+    <div id="status">レバーを引いてスタート！</div>
+    <div style="display: flex; align-items: center; gap: 15px; font-size: 1.1rem; font-weight: bold;">
+      <span>STOP</span>
+      <label class="switch">
+        <input type="checkbox" id="leverToggle">
+        <span class="slider"></span>
+      </label>
+      <span>SPIN</span>
+    </div>
+  </div>
+
+  <div class="disclaimer">【お金はかかりません(いっぱい遊んでね！)】</div>
+
+  <script>
+    const doorFrame = document.getElementById('doorFrame');
+    const leverToggle = document.getElementById('leverToggle');
+    const statusText = document.getElementById('status');
+    const creditEl = document.getElementById('credit');
+    const lastWinEl = document.getElementById('lastWin');
+    const effectOverlay = document.getElementById('effectOverlay');
+    const playCountDisplay = document.getElementById('playCountDisplay');
+
+    let credit = 1000;
+    const BET_COST = 10;
+    let isSpinning = false;
+    let spinIntervals = [];
+    let totalSpins = 0; 
+    let cycleStep = 0;  
+    let currentMissIndex = -1; 
+    let currentCycleConfig = null;
+
+    const symbols = [
+      { char: '7️⃣', score: 100 },
+      { char: '💎', score: 60 },
+      { char: '⭐', score: 40 },
+      { char: '🔔', score: 25 },
+      { char: '🍉', score: 15 },
+      { char: '🍇', score: 10 },
+      { char: '🍋', score: 8 },
+      { char: '🍒', score: 5 }
+    ];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      if (type === 'spin') {
+        const osc = audioCtx.createOscillator();
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.1);
+        osc.connect(audioCtx.destination);
+        osc.start(); osc.stop(now + 0.1);
+      } else if (type === 'stop') {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160 + Math.random() * 80, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.04);
+        osc.connect(audioCtx.destination);
+        osc.start(); osc.stop(now + 0.04);
+      } else if (type === 'jackpot') {
+        const notes = [523, 659, 783, 1046, 1318];
+        const times = [0, 0.12, 0.24, 0.36, 0.5];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'triangle';
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.2, now + times[i]);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + times[i] + 0.2);
+          osc.frequency.setValueAtTime(freq, now + times[i]);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now + times[i]); osc.stop(now + times[i] + 0.2);
+        });
+      }
+    }
+
+    const blocks = [];
+    for (let i = 0; i < 81; i++) {
+      const block = document.createElement('div');
+      block.classList.add('block', 'stopped');
+      block.textContent = symbols[Math.floor(Math.random() * symbols.length)].char;
+      doorFrame.appendChild(block);
+      blocks.push(block);
+    }
+
+    function startBlockSpin(index) {
+      if (spinIntervals[index]) return;
+      blocks[index].classList.remove('stopped', 'win', 'just-stopped');
+      blocks[index].classList.add('spinning');
+      spinIntervals[index] = setInterval(() => {
+        blocks[index].textContent = symbols[Math.floor(Math.random() * symbols.length)].char;
+      }, 30);
+    }
+
+    function stopBlockSpin(index, targetChar = null) {
+      if (!spinIntervals[index]) return;
+      clearInterval(spinIntervals[index]);
+      spinIntervals[index] = null;
+      blocks[index].classList.remove('spinning');
+      blocks[index].classList.add('stopped', 'just-stopped');
+      if (targetChar) blocks[index].textContent = targetChar;
+      playSound('stop');
+      setTimeout(() => blocks[index].classList.remove('just-stopped'), 80);
+    }
+
+    function getRandomSymbol() {
+      return symbols[Math.floor(Math.random() * symbols.length)].char;
+    }
+
+    function initTurnConfig() {
+      const reachTargetSym1 = getRandomSymbol();
+      let reachTargetSym2 = getRandomSymbol();
+      while (reachTargetSym2 === reachTargetSym1) reachTargetSym2 = getRandomSymbol();
+      let missSym = getRandomSymbol();
+      while (missSym === reachTargetSym1) missSym = getRandomSymbol();
+
+      currentCycleConfig = {
+        winPattern: Math.floor(Math.random() * 3), 
+        targetChar1: reachTargetSym1,              
+        targetChar2: reachTargetSym2,              
+        missChar: missSym,                         
+        lines: [
+          Math.floor(Math.random() * 3),     
+          Math.floor(Math.random() * 3) + 3, 
+          Math.floor(Math.random() * 3) + 6  
+        ]
+      };
+    }
+
+    function startAllSpins() {
+      if (isSpinning) return;
+      if (credit < BET_COST) {
+        statusText.textContent = "ポイント不足です！";
+        leverToggle.checked = false;
+        return;
+      }
+      totalSpins++;
+      cycleStep = ((totalSpins - 1) % 10) + 1;
+      initTurnConfig();
+
+      playCountDisplay.textContent = totalSpins;
+      credit -= BET_COST;
+      creditEl.textContent = credit;
+      lastWinEl.textContent = 0;
+      hideEffect();
+
+      isSpinning = true;
+      statusText.textContent = "回転中... レバーを戻してSTOP";
+      playSound('spin');
+
+      for (let i = 0; i < 81; i++) startBlockSpin(i);
+    }
+
+    function generateTargetGrid() {
+      const grid = Array.from({ length: 9 }, () => Array(9).fill(''));
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) grid[r][c] = getRandomSymbol();
+      }
+
+      currentMissIndex = -1;
+      const sym1 = currentCycleConfig.targetChar1;
+      const sym2 = currentCycleConfig.targetChar2;
+      const missSym = currentCycleConfig.missChar;
+      const lines = currentCycleConfig.lines;
+
+      if (cycleStep < 10) {
+        const missPos = Math.floor(Math.random() * 9);
+        const mode = cycleStep % 3;
+        if (mode === 1) {
+          const r = lines[0];
+          for (let c = 0; c < 9; c++) grid[r][c] = sym1;
+          grid[r][missPos] = missSym;
+          currentMissIndex = r * 9 + missPos;
+        } else if (mode === 2) {
+          const c = lines[1];
+          for (let r = 0; r < 9; r++) grid[r][c] = sym1;
+          grid[missPos][c] = missSym;
+          currentMissIndex = missPos * 9 + c;
+        } else {
+          for (let i = 0; i < 9; i++) grid[i][i] = sym1;
+          grid[missPos][missPos] = missSym;
+          currentMissIndex = missPos * 9 + missPos;
+        }
+      } else {
+        const pattern = currentCycleConfig.winPattern;
+        if (pattern === 0) {
+          for (let c = 0; c < 9; c++) {
+            grid[lines[0]][c] = sym1;
+            grid[lines[1]][c] = sym2;
+            grid[lines[2]][c] = sym1;
+          }
+        } else if (pattern === 1) {
+          for (let r = 0; r < 9; r++) {
+            grid[r][lines[0]] = sym1;
+            grid[r][lines[2]] = sym2;
+          }
+          for (let c = 0; c < 9; c++) grid[lines[1]][c] = sym1;
+        } else {
+          for (let r = 0; r < 9; r++) {
+            grid[r][lines[0]] = sym1;
+            grid[r][lines[1]] = sym1;
+          }
+          for (let i = 0; i < 9; i++) grid[i][i] = sym1;
+        }
+      }
+      return grid;
+    }
+
+    // ★ 中心(4,4)から外側へ波紋（リング状）のように確定する処理
+    async function stopSpinsSamidare() {
+      if (!isSpinning) return;
+      isSpinning = false;
+      leverToggle.disabled = true;
+      statusText.textContent = "波紋ストップ展開中...";
+
+      const targetGrid = generateTargetGrid();
+
+      // 中心(4,4)からの距離（0〜4）別にグループ分け
+      const layers = Array.from({ length: 5 }, () => []);
+      const centerR = 4, centerC = 4;
+
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          // チェビシェフ距離（縦・横の離れ具合の大きい方）で中心からの周層を判定
+          const distance = Math.max(Math.abs(r - centerR), Math.abs(c - centerC));
+          layers[distance].push(r * 9 + c);
+        }
+      }
+
+      // 停止順序の配列を作成（中心 1個 → 周囲8個 → 16個 → 24個 → 外枠32個）
+      const stopOrder = [];
+      for (let d = 0; d < 5; d++) {
+        stopOrder.push(...layers[d]);
+      }
+
+      // リーチハズレ用のコマがある場合は一番最後に確定するように差し替え
+      if (cycleStep < 10 && currentMissIndex !== -1) {
+        const idxPos = stopOrder.indexOf(currentMissIndex);
+        if (idxPos !== -1) {
+          stopOrder.splice(idxPos, 1);
+          stopOrder.push(currentMissIndex);
+        }
+      }
+
+      const totalBlocks = stopOrder.length; 
+
+      for (let i = 0; i < totalBlocks; i++) {
+        const idx = stopOrder[i];
+        const row = Math.floor(idx / 9);
+        const col = idx % 9;
+
+        stopBlockSpin(idx, targetGrid[row][col]);
+
+        // 中心からの距離（距離 0〜4）に応じて停止間隔が伸びる
+        const layerDist = Math.max(Math.abs(row - centerR), Math.abs(col - centerC));
+        let delay = 12 + Math.pow(layerDist, 2.3) * 6;
+
+        // 終盤（ラスト5マス）の溜め演出
+        if (i >= 76 && i <= 79) {
+          statusText.textContent = "運命の瞬間...！";
+          delay = 400 + (i - 76) * 300; 
+        } else if (i === 80) {
+          statusText.textContent = "最後の一コマ...！！！";
+          delay = 2000; 
+        }
+
+        await new Promise(r => setTimeout(r, delay));
+      }
+
+      checkWins();
+      leverToggle.disabled = false;
+    }
+
+    function checkWins() {
+      const grid = [];
+      for (let r = 0; r < 9; r++) {
+        grid[r] = [];
+        for (let c = 0; c < 9; c++) grid[r][c] = blocks[r * 9 + c].textContent;
+      }
+
+      let totalWin = 0;
+      let winningIndices = new Set();
+      let matchLinesCount = 0;
+
+      for (let r = 0; r < 9; r++) {
+        const first = grid[r][0];
+        if (grid[r].every(char => char === first)) {
+          matchLinesCount++;
+          const symData = symbols.find(s => s.char === first) || { score: 10 };
+          totalWin += symData.score * 15;
+          for (let c = 0; c < 9; c++) winningIndices.add(r * 9 + c);
+        }
+      }
+
+      for (let c = 0; c < 9; c++) {
+        const first = grid[0][c];
+        let match = true;
+        for (let r = 0; r < 9; r++) {
+          if (grid[r][c] !== first) { match = false; break; }
+        }
+        if (match) {
+          matchLinesCount++;
+          const symData = symbols.find(s => s.char === first) || { score: 10 };
+          totalWin += symData.score * 15;
+          for (let r = 0; r < 9; r++) winningIndices.add(r * 9 + c);
+        }
+      }
+
+      let diag1Match = true;
+      const diag1First = grid[0][0];
+      for (let i = 0; i < 9; i++) {
+        if (grid[i][i] !== diag1First) diag1Match = false;
+      }
+      if (diag1Match) {
+        matchLinesCount++;
+        const symData = symbols.find(s => s.char === diag1First) || { score: 10 };
+        totalWin += symData.score * 20;
+        for (let i = 0; i < 9; i++) winningIndices.add(i * 9 + i);
+      }
+
+      let diag2Match = true;
+      const diag2First = grid[0][8];
+      for (let i = 0; i < 9; i++) {
+        if (grid[i][8 - i] !== diag2First) diag2Match = false;
+      }
+      if (diag2Match) {
+        matchLinesCount++;
+        const symData = symbols.find(s => s.char === diag2First) || { score: 10 };
+        totalWin += symData.score * 20;
+        for (let i = 0; i < 9; i++) winningIndices.add(i * 9 + (8 - i));
+      }
+
+      winningIndices.forEach(idx => {
+        blocks[idx].classList.remove('just-stopped');
+        blocks[idx].classList.add('win');
+      });
+
+      if (totalWin > 0) {
+        credit += totalWin;
+        creditEl.textContent = credit;
+        lastWinEl.textContent = totalWin;
+
+        showEffect(`🎉 ${matchLinesCount}ライン同時当たり!! 🎉<br>+ ${totalWin}pt`, "#ff007f");
+        playSound('jackpot');
+        statusText.textContent = `${matchLinesCount}ライン揃って大ヒット！`;
+      } else {
+        statusText.textContent = "惜しい！次回に期待！";
+      }
+    }
+
+    function showEffect(text, color) {
+      effectOverlay.innerHTML = text;
+      effectOverlay.style.color = color;
+      effectOverlay.classList.add('show');
+    }
+
+    function hideEffect() {
+      effectOverlay.classList.remove('show');
+    }
+
+    leverToggle.addEventListener('change', (e) => {
+      if (e.target.checked) startAllSpins();
+      else stopSpinsSamidare();
+    });
+  </script>
+
+</body>
+</html>

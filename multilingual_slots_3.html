@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dixie Gold Slots - Multilingual Edition</title>
+    <style>
+        body {
+            background-color: #101010;
+            color: #fff;
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding-top: 40px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .lang-select-container {
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 20;
+        }
+
+        .lang-select-container label {
+            font-size: 14px;
+            font-family: sans-serif;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .lang-select-container select {
+            padding: 6px 12px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 8px;
+            border: 2px solid #ffd700;
+            background-color: #222;
+            color: #fff;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .machine {
+            background: linear-gradient(135deg, #cc9900, #ffcc00, #cc9900);
+            border: 8px solid #333;
+            border-radius: 25px;
+            padding: 20px 30px;
+            box-shadow: 0 0 60px rgba(255, 200, 0, 0.5);
+            display: flex;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .main-panel {
+            background-color: #000;
+            border: 4px solid #fff;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            width: 460px;
+        }
+
+        .title {
+            color: #ffd700;
+            font-size: 26px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-shadow: 0 0 10px #ff0000;
+        }
+
+        .mode-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            justify-content: center;
+        }
+
+        .mode-btn {
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 8px 6px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0.6;
+            flex: 1;
+            font-family: sans-serif;
+        }
+
+        .mode-btn:hover {
+            opacity: 0.9;
+        }
+
+        #modeBtn1 { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        #modeBtn2 { background: linear-gradient(135deg, #00c6ff, #0072ff); }
+        #modeBtn3 { background: linear-gradient(135deg, #f80759, #bc4e9c); }
+
+        .mode-btn.active {
+            opacity: 1.0;
+            border-color: #ffff00;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
+            transform: scale(1.03);
+        }
+
+        .score-panel {
+            display: flex;
+            justify-content: space-around;
+            background: #222;
+            padding: 8px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 2px solid #555;
+            font-family: sans-serif;
+        }
+
+        .score-item {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .score-val {
+            color: #00ffcc;
+        }
+
+        .reels-container {
+            display: flex;
+            justify-content: space-between;
+            background: #000;
+            border: 5px solid #444;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+            position: relative;
+            direction: ltr !important;
+        }
+
+        .reel-window {
+            width: 100px;
+            height: 180px;
+            background: #fff;
+            border: 3px solid #333;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .reel-drum {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes reel-spin {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-50%); }
+        }
+
+        .spinning { animation: reel-spin 0.3s linear infinite; }
+
+        @keyframes reel-spin-slow {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-50%); }
+        }
+
+        .spinning-slow { animation: reel-spin-slow 1.2s linear infinite; }
+
+        .symbol {
+            width: 100px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: #000;
+            user-select: none;
+            box-sizing: border-box;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stop-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            direction: ltr !important;
+        }
+
+        .stop-btn {
+            width: 100px;
+            padding: 10px 0;
+            background: linear-gradient(#ff3333, #880000);
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+            border: 2px solid #fff;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px #550000;
+            font-family: sans-serif;
+        }
+
+        .stop-btn:active {
+            box-shadow: 0 1px #550000;
+            transform: translateY(3px);
+        }
+
+        .stop-btn:disabled {
+            background: #444;
+            border-color: #666;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .message {
+            min-height: 40px;
+            color: #ffff00;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-shadow: 0 0 5px #000;
+            line-height: 1.3;
+            font-family: sans-serif;
+        }
+
+        .lever-container {
+            margin-left: 30px;
+            cursor: pointer;
+            perspective: 400px;
+        }
+
+        .lever-base {
+            width: 32px;
+            height: 140px;
+            background: linear-gradient(to right, #111, #444, #888, #444, #111);
+            border-radius: 16px;
+            position: relative;
+            border: 2px solid #666;
+            box-shadow: inset 0 0 10px #000, 5px 10px 15px rgba(0,0,0,0.7);
+        }
+
+        .lever-stick {
+            width: 16px;
+            height: 100px;
+            background: linear-gradient(to right, #888, #fff, #bbb, #555);
+            position: absolute;
+            top: -75px;
+            left: 8px;
+            transform-origin: bottom center;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 8px 8px 0 0;
+            box-shadow: -3px 3px 6px rgba(0,0,0,0.5);
+        }
+
+        .lever-knob {
+            width: 52px;
+            height: 52px;
+            background: radial-gradient(circle at 18px 18px, #ff6666 0%, #cc0000 60%, #440000 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: -38px;
+            left: -18px;
+            box-shadow: -5px 8px 15px rgba(0,0,0,0.8), inset -3px -3px 8px rgba(0,0,0,0.6), inset 3px 3px 8px rgba(255,255,255,0.6);
+        }
+
+        .lever-container.pulled .lever-stick {
+            transform: rotateX(60deg) scaleY(0.6);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .win-blink {
+            animation: blink 0.3s linear 3;
+            background-color: #ffd700;
+        }
+
+        .rtl {
+            direction: rtl;
+        }
+        .rtl .lever-container {
+            margin-left: 0;
+            margin-right: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="lang-select-container">
+    <label for="langSelect">🌐 Language:</label>
+    <select id="langSelect" onchange="changeLanguage(this.value)">
+        <option value="en" selected>English</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="zh">中文 (简体)</option>
+        <option value="zh-TW">中文 (繁體/台灣)</option>
+        <option value="fr">Français</option>
+        <option value="pt">Português</option>
+        <option value="es">Español</option>
+        <option value="id">Bahasa Indonesia</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ar">العربية</option>
+        <option value="ru">Русский</option>
+    </select>
+</div>
+
+<div class="machine" id="machine">
+    <div class="main-panel">
+        <div class="title">🤠 DIXIE GOLD SLOTS 🤠</div>
+
+        <div class="mode-container">
+            <button class="mode-btn active" id="modeBtn1" onclick="setMode(1)"></button>
+            <button class="mode-btn" id="modeBtn2" onclick="setMode(2)"></button>
+            <button class="mode-btn" id="modeBtn3" onclick="setMode(3)"></button>
+        </div>
+        
+        <div class="score-panel">
+            <div class="score-item"><span id="lblCoins">BUCKS</span>: $<span id="coin" class="score-val">1000</span></div>
+            <div class="score-item"><span id="lblBet">BET</span>: $10</div>
+            <div class="score-item"><span id="lblSpins">SPIN</span>: <span id="playCount" class="score-val">0</span></div>
+        </div>
+
+        <div class="reels-container">
+            <div class="reel-window"><div class="reel-drum" id="drum0"></div></div>
+            <div class="reel-window"><div class="reel-drum" id="drum1"></div></div>
+            <div class="reel-window"><div class="reel-drum" id="drum2"></div></div>
+        </div>
+
+        <div class="stop-buttons">
+            <button class="stop-btn" id="stop0" onclick="stopReel(0)" disabled></button>
+            <button class="stop-btn" id="stop1" onclick="stopReel(1)" disabled></button>
+            <button class="stop-btn" id="stop2" onclick="stopReel(2)" disabled></button>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <div class="lever-container" id="lever" onclick="pullLever()">
+        <div class="lever-base">
+            <div class="lever-stick">
+                <div class="lever-knob"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const TRANSLATIONS = {
+        en: {
+            mode1: "#1 EASY MONEY<br>& 10th JACKPOT",
+            mode2: "#2 TEASIN' Y'ALL<br>& 10th HIT",
+            mode3: "#3 PURE HEARTBREAK<br>NEAR-MISSES",
+            mode1Name: "【#1 Easy Money 'n 10th Jackpot】",
+            mode2Name: "【#2 Teasin' Y'all 'n 10th Hit】",
+            mode3Name: "【#3 Pure Heartbreak Near-Misses】",
+            lblCoins: "BUCKS",
+            lblBet: "BET",
+            lblSpins: "SPIN",
+            stop: "WHOA",
+            initMsg: "Pick a mode 'n yank dat lever, y'all!",
+            switchMsg: "Switched to {mode}, honey!",
+            spinningMsg: "[Spin #{count}] Mash dem WHOA buttons, y'all!",
+            bigWinMsg: "🎉 HOLY COW!! SPIN #{count} BIG JACKPOT 777!! +${win} 🎉",
+            winMsg: "🎉 HOT DIGGITY DOG! {lines} Line Hit! +${win} Bucks!",
+            lossMsg: "Aw, shucks! Ain’t got no luck this time, honey."
+        },
+        ja: {
+            mode1: "#1 HEAVEN MODE<br>(10th Jackpot)",
+            mode2: "#2 TEASER MODE<br>(10th Win)",
+            mode3: "#3 DESPAIR MODE<br>(Near-Misses)",
+            mode1Name: "【#1 Heaven Mode】",
+            mode2Name: "【#2 Teaser Mode】",
+            mode3Name: "【#3 Despair Mode】",
+            lblCoins: "COINS",
+            lblBet: "BET",
+            lblSpins: "SPINS",
+            stop: "STOP",
+            initMsg: "Choose a mode and pull the lever!",
+            switchMsg: "Switched to {mode}!",
+            spinningMsg: "[Spin #{count}] Press the buttons to stop the reels!",
+            bigWinMsg: "🎉 BIG WIN!! Spin #{count} 777 Jackpot!! +${win} 🎉",
+            winMsg: "🎉 Congratulations! {lines} Line(s) Hit! +${win} Coins!",
+            lossMsg: "Too bad! Better luck next time."
+        },
+        ko: {
+            mode1: "① 천국 모드<br>(10번째 대박)",
+            mode2: "② 리치 연발<br>(10번째 당첨)",
+            mode3: "③ 절망 모드<br>(아쉬운 실패)",
+            mode1Name: "【① 천국 모드】",
+            mode2Name: "【② 리치 연발 모드】",
+            mode3Name: "【③ 절망 모드】",
+            lblCoins: "소지금",
+            lblBet: "배팅",
+            lblSpins: "회전수",
+            stop: "정지",
+            initMsg: "모드를 선택하고 레버를 당기세요!",
+            switchMsg: "{mode}(으)로 변경되었습니다!",
+            spinningMsg: "[{count}번째 회전] 정지 버튼을 누르세요!",
+            bigWinMsg: "🎉 대박!! {count}번째 회전에서 777 잭팟!! +${win} 🎉",
+            winMsg: "🎉 축하합니다! {lines}라인 당첨! +${win} 획득!",
+            lossMsg: "아쉽네요! 다음 기회를 노려보세요."
+        },
+        zh: {
+            mode1: "① 天堂模式<br>(第10次大奖)",
+            mode2: "② 听牌连发<br>(第10次中奖)",
+            mode3: "③ 绝望模式<br>(擦肩而过)",
+            mode1Name: "【① 天堂模式】",
+            mode2Name: "【② 听牌连发模式】",
+            mode3Name: "【③ 绝望模式】",
+            lblCoins: "金币",
+            lblBet: "下注",
+            lblSpins: "次数",
+            stop: "停止",
+            initMsg: "请选择模式并拉动拉杆！",
+            switchMsg: "已切换至 {mode}！",
+            spinningMsg: "[第{count}次] 请按下停止按钮！",
+            bigWinMsg: "🎉 恭喜大奖!! 第{count}次转动 777 爆奖!! +${win} 🎉",
+            winMsg: "🎉 恭喜中奖! {lines} 条线中奖! +${win}！",
+            lossMsg: "太可惜了！下一次一定会中！"
+        },
+        "zh-TW": {
+            mode1: "① 天堂模式<br>(第10次大獎)",
+            mode2: "② 聽牌連發<br>(第10次中獎)",
+            mode3: "③ 絕望模式<br>(擦肩而過)",
+            mode1Name: "【① 天堂模式】",
+            mode2Name: "【② 聽牌連發模式】",
+            mode3Name: "【③ 絕望模式】",
+            lblCoins: "金幣",
+            lblBet: "下注",
+            lblSpins: "次數",
+            stop: "停止",
+            initMsg: "請選擇模式並拉動拉桿！",
+            switchMsg: "已切換至 {mode}！",
+            spinningMsg: "[第{count}次] 請按下停止按鈕！",
+            bigWinMsg: "🎉 恭喜大獎!! 第{count}次轉動 777 爆獎!! +${win} 🎉",
+            winMsg: "🎉 恭喜中獎! {lines} 條線中獎! +${win}！",
+            lossMsg: "太可惜了！下一次一定會中！"
+        },
+        fr: {
+            mode1: "#1 ARGENT FACILE<br>& 10e JACKPOT",
+            mode2: "#2 TEASING TOTAL<br>& 10e GAIN",
+            mode3: "#3 DÉCEPTION PUR<br>TOUT PRÈS",
+            mode1Name: "【#1 Argent Facile】",
+            mode2Name: "【#2 Mode Teaser】",
+            mode3Name: "【#3 Mode Déception】",
+            lblCoins: "PIÈCES",
+            lblBet: "MISE",
+            lblSpins: "TOURS",
+            stop: "STOP",
+            initMsg: "Choisissez un mode et tirez le levier !",
+            switchMsg: "Passé en {mode} !",
+            spinningMsg: "[Tour #{count}] Appuyez sur STOP !",
+            bigWinMsg: "🎉 INCROYABLE!! TOUR #{count} GROS JACKPOT 777!! +${win} 🎉",
+            winMsg: "🎉 BRAVO! {lines} ligne(s) gagnante(s)! +${win}!",
+            lossMsg: "Dommage! Pas de chance cette fois."
+        },
+        pt: {
+            mode1: "#1 DINHEIRO FÁCIL<br>& 10º JACKPOT",
+            mode2: "#2 PROVOCAÇÃO<br>& 10º PRÊMIO",
+            mode3: "#3 PURA DECEPÇÃO<br>QUASE LÁ",
+            mode1Name: "【#1 Dinheiro Fácil】",
+            mode2Name: "【#2 Modo Provocação】",
+            mode3Name: "【#3 Modo Decepção】",
+            lblCoins: "MOEDAS",
+            lblBet: "APOSTA",
+            lblSpins: "GIROS",
+            stop: "PARAR",
+            initMsg: "Escolha um modo e puxe a alavanca!",
+            switchMsg: "Alternado para {mode}!",
+            spinningMsg: "[Giro #{count}] Pressione PARAR!",
+            bigWinMsg: "🎉 INCRÍVEL!! GIRO #{count} GRANDE JACKPOT 777!! +${win} 🎉",
+            winMsg: "🎉 PARABÉNS! {lines} linha(s) premiada(s)! +${win}!",
+            lossMsg: "Que pena! Sem sorte desta vez."
+        },
+        es: {
+            mode1: "#1 DINERO FÁCIL<br>y 10° JACKPOT",
+            mode2: "#2 PURA TENTACIÓN<br>y 10° PREMIO",
+            mode3: "#3 CORAZÓN ROTO<br>CASI CASI",
+            mode1Name: "【#1 Dinero Fácil】",
+            mode2Name: "【#2 Pura Tentación】",
+            mode3Name: "【#3 Casi Casi】",
+            lblCoins: "MONEDAS",
+            lblBet: "APUESTA",
+            lblSpins: "GIROS",
+            stop: "PARAR",
+            initMsg: "¡Elige un modo y jala la palanca!",
+            switchMsg: "¡Cambiado a {mode}!",
+            spinningMsg: "[Giro #{count}] ¡Presiona PARAR!",
+            bigWinMsg: "🎉 ¡INCREÍBLE! GIRO #{count} ¡¡GRAN JACKPOT 777!! +${win} 🎉",
+            winMsg: "🎉 ¡FELICIDADES! ¡{lines} línea(s) ganadora(s)! +${win}!",
+            lossMsg: "¡Lástima! Sin suerte esta vez."
+        },
+        id: {
+            mode1: "#1 UANG MUDAH<br>& JACKPOT KE-10",
+            mode2: "#2 PENGGODA<br>& MENANG KE-10",
+            mode3: "#3 PUTUS ASA<br>HAMPIR MENANG",
+            mode1Name: "【#1 Mode Uang Mudah】",
+            mode2Name: "【#2 Mode Penggoda】",
+            mode3Name: "【#3 Mode Putus Asa】",
+            lblCoins: "KOIN",
+            lblBet: "TARUHAN",
+            lblSpins: "PUTARAN",
+            stop: "STOP",
+            initMsg: "Pilih mode dan tarik tuasnya!",
+            switchMsg: "Beralih ke {mode}!",
+            spinningMsg: "[Putaran #{count}] Tekan tombol STOP!",
+            bigWinMsg: "🎉 LUAR BIASA!! PUTARAN #{count} JACKPOT BESAR 777!! +${win} 🎉",
+            winMsg: "🎉 SELAMAT! Menang {lines} Garis! +${win} Koin!",
+            lossMsg: "Sayang sekali! Belum beruntung kali ini."
+        },
+        hi: {
+            mode1: "#1 आसान पैसा<br>& 10वां जैकपॉट",
+            mode2: "#2 टीज़िंग मोड<br>& 10वीं जीत",
+            mode3: "#3 निराशा मोड<br>& लगभग जीत",
+            mode1Name: "【#1 आसान पैसा】",
+            mode2Name: "【#2 टीज़िंग मोड】",
+            mode3Name: "【#3 निराशा मोड】",
+            lblCoins: "सिक्के",
+            lblBet: "दांव",
+            lblSpins: "स्पिन",
+            stop: "रोकें",
+            initMsg: "मोड चुनें और लीवर खींचें!",
+            switchMsg: "{mode} पर स्विच किया गया!",
+            spinningMsg: "[स्पिन #{count}] बटन दबाकर रोकें!",
+            bigWinMsg: "🎉 शानदार!! स्पिन #{count} बड़ा जैकपॉट 777!! +${win} 🎉",
+            winMsg: "🎉 बधाई हो! {lines} लाइन मैच! +${win} सिक्के!",
+            lossMsg: "ओह! इस बार किस्मत ने साथ नहीं दिया।"
+        },
+        ar: {
+            mode1: "1# مال سهل<br>الجائزة الـ10",
+            mode2: "2# تشويق مستمر<br>الفوز الـ10",
+            mode3: "3# خيبة أمل<br>قريب جداً",
+            mode1Name: "【1# مال سهل】",
+            mode2Name: "【2# تشويق مستمر】",
+            mode3Name: "【3# خيبة أمل】",
+            lblCoins: "الرصيد",
+            lblBet: "الرهان",
+            lblSpins: "اللفات",
+            stop: "توقف",
+            initMsg: "اختر النمط واسحب الذراع!",
+            switchMsg: "تم التغيير إلى {mode}!",
+            spinningMsg: "[اللفة #{count}] اضغط أزرار التوقف!",
+            bigWinMsg: "🎉 يا للروعة!! اللفة #{count} الجائزة الكبرى 777!! +${win} 🎉",
+            winMsg: "🎉 مبروك! فوز بـ {lines} خطوط! +${win}!",
+            lossMsg: "للأسف! لا يوجد حظ هذه المرة."
+        },
+        ru: {
+            mode1: "#1 ЛЕГКИЕ ДЕНЬГИ<br>и 10-й ДЖЕКПОТ",
+            mode2: "#2 ДРАЗНИЛКА<br>и 10-й ВЫИГРЫШ",
+            mode3: "#3 РАЗОЧАРОВАНИЕ<br>ПОЧТИ ВЫИГРАЛ",
+            mode1Name: "【#1 Легкие деньги】",
+            mode2Name: "【#2 Дразнилка】",
+            mode3Name: "【#3 Разочарование】",
+            lblCoins: "МОНЕТЫ",
+            lblBet: "СТАВКА",
+            lblSpins: "СПИНЫ",
+            stop: "СТОП",
+            initMsg: "Выберите режим и дерните рычаг!",
+            switchMsg: "Переключено на {mode}!",
+            spinningMsg: "[Спин #{count}] Нажимайте СТОП!",
+            bigWinMsg: "🎉 УРА!! СПИН #{count} ДЖЕКПОТ 777!! +${win} 🎉",
+            winMsg: "🎉 ПОЗДРАВЛЯЕМ! Выигрыш по {lines} линиям! +${win}!",
+            lossMsg: "Увы! В этот раз не повезло."
+        }
+    };
+
+    const REEL_LAYOUT = [
+        ['7', '🍒', '🔔', '👑', '🍇', 'BAR', '🔔', '7', '🍇', '🍒', '👑', 'BAR'],
+        ['7', '🔔', '🍒', 'BAR', '👑', '🍇', '7', '🔔', 'BAR', '🍒', '🍇', '👑'],
+        ['7', '👑', 'BAR', '🍇', '🍒', '🔔', '7', '👑', '🔔', '🍇', 'BAR', '🍒']
+    ];
+
+    const PAYOUTS = { '7': 150, '👑': 80, 'BAR': 40, '🔔': 20, '🍒': 10, '🍇': 5 };
+    
+    const WIN_LINES = [
+        [[0,0], [1,0], [2,0]],
+        [[0,1], [1,1], [2,1]],
+        [[0,2], [1,2], [2,2]],
+        [[0,0], [1,1], [2,2]],
+        [[0,2], [1,1], [2,0]]
+    ];
+
+    let currentLang = 'en';
+    let currentMode = 1;
+    let coin = 1000;
+    const bet = 10;
+    let isSpinning = [false, false, false];
+    let isStopping = [false, false, false];
+    let currentPositions = [0, 0, 0];
+    let targetPositions = [0, 0, 0];
+    let playCount = 0;
+
+    function changeLanguage(lang) {
+        currentLang = lang;
+        const t = TRANSLATIONS[lang];
+
+        document.getElementById('modeBtn1').innerHTML = t.mode1;
+        document.getElementById('modeBtn2').innerHTML = t.mode2;
+        document.getElementById('modeBtn3').innerHTML = t.mode3;
+        
+        document.getElementById('lblCoins').textContent = t.lblCoins;
+        document.getElementById('lblBet').textContent = t.lblBet;
+        document.getElementById('lblSpins').textContent = t.lblSpins;
+
+        for (let i = 0; i < 3; i++) {
+            document.getElementById(`stop${i}`).textContent = `${t.stop} ${i + 1}`;
+        }
+
+        const machine = document.getElementById('machine');
+        if (lang === 'ar') {
+            document.body.classList.add('rtl');
+        } else {
+            document.body.classList.remove('rtl');
+        }
+
+        if (!isSpinning.some(s => s) && !isStopping.some(s => s)) {
+            document.getElementById('message').textContent = t.initMsg;
+        }
+    }
+
+    function setMode(mode) {
+        if (isSpinning.some(s => s) || isStopping.some(s => s)) return;
+        currentMode = mode;
+        for (let i = 1; i <= 3; i++) {
+            document.getElementById(`modeBtn${i}`).classList.toggle('active', i === mode);
+        }
+        
+        const t = TRANSLATIONS[currentLang];
+        const modeName = t[`mode${mode}Name`];
+        document.getElementById('message').textContent = t.switchMsg.replace('{mode}', modeName);
+    }
+
+    function initReels() {
+        for (let i = 0; i < 3; i++) {
+            const drum = document.getElementById(`drum${i}`);
+            drum.innerHTML = '';
+            const symbols = [...REEL_LAYOUT[i], ...REEL_LAYOUT[i]]; 
+            symbols.forEach(sym => {
+                const div = document.createElement('div');
+                div.className = 'symbol';
+                div.textContent = sym;
+                drum.appendChild(div);
+            });
+            currentPositions[i] = Math.floor(Math.random() * REEL_LAYOUT[i].length);
+            updateDrumPosition(i, 0);
+        }
+        changeLanguage('en');
+    }
+
+    function updateDrumPosition(reelIndex, offset = 0) {
+        const drum = document.getElementById(`drum${reelIndex}`);
+        const symHeight = 60;
+        const y = -(currentPositions[reelIndex] * symHeight + offset);
+        drum.style.transform = `translateY(${y}px)`;
+    }
+
+    function pullLever() {
+        if (isSpinning.some(s => s) || isStopping.some(s => s) || coin < bet) return;
+
+        playCount++;
+        document.getElementById('playCount').textContent = playCount;
+
+        coin -= bet;
+        document.getElementById('coin').textContent = coin;
+
+        const t = TRANSLATIONS[currentLang];
+        document.getElementById('message').textContent = t.spinningMsg.replace('{count}', playCount);
+
+        const lever = document.getElementById('lever');
+        lever.classList.add('pulled');
+        setTimeout(() => lever.classList.remove('pulled'), 250);
+
+        calculateTargets();
+
+        for (let i = 0; i < 3; i++) {
+            isSpinning[i] = true;
+            isStopping[i] = false;
+            const drum = document.getElementById(`drum${i}`);
+            drum.classList.remove('spinning-slow');
+            drum.classList.add('spinning');
+            document.getElementById(`stop${i}`).disabled = false;
+        }
+    }
+
+    function calculateTargets() {
+        const isBigWinTurn = (playCount % 10 === 0);
+
+        if (currentMode === 1) {
+            const sym = isBigWinTurn ? '7' : ['🍒', '🔔', '🍇', '👑', 'BAR'][(playCount - 1) % 5];
+            setLineTarget(sym);
+        } 
+        else if (currentMode === 2) {
+            if (isBigWinTurn) {
+                setLineTarget('7');
+            } else {
+                const reachSymbols = ['👑', 'BAR', '🔔', '🍒', '🍇', '7'];
+                const sym = reachSymbols[(playCount - 1) % reachSymbols.length];
+                setReachTarget(sym);
+            }
+        } 
+        else if (currentMode === 3) {
+            const reachSymbols = ['7', '👑', 'BAR', '🔔'];
+            const sym = reachSymbols[playCount % reachSymbols.length];
+            setReachTarget(sym);
+        }
+    }
+
+    function setLineTarget(sym) {
+        for (let i = 0; i < 3; i++) {
+            const idx = REEL_LAYOUT[i].indexOf(sym);
+            targetPositions[i] = (idx - 1 + REEL_LAYOUT[i].length) % REEL_LAYOUT[i].length;
+        }
+    }
+
+    function setReachTarget(sym) {
+        for (let i = 0; i < 2; i++) {
+            const idx = REEL_LAYOUT[i].indexOf(sym);
+            targetPositions[i] = (idx - 1 + REEL_LAYOUT[i].length) % REEL_LAYOUT[i].length;
+        }
+
+        const layout3 = REEL_LAYOUT[2];
+        const len3 = layout3.length;
+        
+        let foundSafePos = false;
+        for (let offset = 0; offset < len3; offset++) {
+            const candidatePos = offset;
+            const testGrid = [
+                getReelColumn(0, targetPositions[0]),
+                getReelColumn(1, targetPositions[1]),
+                getReelColumn(2, candidatePos)
+            ];
+
+            const isReachVisible = testGrid[2].includes(sym);
+            const hasAnyWin = checkGridWins(testGrid);
+
+            const middleSymbol = testGrid[2][1];
+            const isMiddleMatch = (middleSymbol === sym);
+
+            if (isReachVisible && !isMiddleMatch && !hasAnyWin) {
+                targetPositions[2] = candidatePos;
+                foundSafePos = true;
+                break;
+            }
+        }
+
+        if (!foundSafePos) {
+            const idx3 = layout3.indexOf(sym);
+            targetPositions[2] = (idx3 + 1) % len3;
+        }
+    }
+
+    function getReelColumn(reelIdx, pos) {
+        const layout = REEL_LAYOUT[reelIdx];
+        const len = layout.length;
+        return [
+            layout[pos % len],
+            layout[(pos + 1) % len],
+            layout[(pos + 2) % len]
+        ];
+    }
+
+    function checkGridWins(grid) {
+        for (let line of WIN_LINES) {
+            const s1 = grid[line[0][0]][line[0][1]];
+            const s2 = grid[line[1][0]][line[1][1]];
+            const s3 = grid[line[2][0]][line[2][1]];
+            if (s1 === s2 && s2 === s3) return true;
+        }
+        return false;
+    }
+
+    function stopReel(i) {
+        if (!isSpinning[i] || isStopping[i]) return;
+
+        const drum = document.getElementById(`drum${i}`);
+        document.getElementById(`stop${i}`).disabled = true;
+        isStopping[i] = true;
+
+        drum.classList.remove('spinning');
+        drum.classList.add('spinning-slow');
+
+        setTimeout(() => {
+            isSpinning[i] = false;
+            isStopping[i] = false;
+
+            drum.classList.remove('spinning-slow');
+
+            currentPositions[i] = targetPositions[i];
+
+            const slipWait = 200;
+            drum.style.transition = `transform ${slipWait}ms ease-out`;
+            updateDrumPosition(i, 0);
+
+            setTimeout(() => {
+                drum.style.transition = '';
+                
+                if (!isSpinning.some(s => s) && !isStopping.some(s => s)) {
+                    checkResult();
+                }
+            }, slipWait);
+
+        }, 600);
+    }
+
+    function checkResult() {
+        const resultGrid = [];
+        for (let i = 0; i < 3; i++) {
+            resultGrid[i] = getReelColumn(i, currentPositions[i]);
+        }
+
+        let totalWin = 0;
+        let winLinesCount = 0;
+
+        WIN_LINES.forEach((line) => {
+            const s1 = resultGrid[line[0][0]][line[0][1]];
+            const s2 = resultGrid[line[1][0]][line[1][1]];
+            const s3 = resultGrid[line[2][0]][line[2][1]];
+
+            if (s1 === s2 && s2 === s3) {
+                totalWin += PAYOUTS[s1];
+                winLinesCount++;
+                blinkWinLine(line);
+            }
+        });
+
+        const msgEl = document.getElementById('message');
+        const t = TRANSLATIONS[currentLang];
+
+        if (winLinesCount > 0) {
+            coin += totalWin;
+            document.getElementById('coin').textContent = coin;
+            if (playCount % 10 === 0 && (currentMode === 1 || currentMode === 2)) {
+                msgEl.textContent = t.bigWinMsg.replace('{count}', playCount).replace('{win}', totalWin);
+            } else {
+                msgEl.textContent = t.winMsg.replace('{lines}', winLinesCount).replace('{win}', totalWin);
+            }
+        } else {
+            msgEl.textContent = t.lossMsg;
+        }
+    }
+
+    function blinkWinLine(line) {
+        line.forEach(pos => {
+            const drum = document.getElementById(`drum${pos[0]}`);
+            const targetIdx = (currentPositions[pos[0]] + pos[1]);
+            const symEl = drum.children[targetIdx];
+            if (symEl) {
+                symEl.classList.add('win-blink');
+                setTimeout(() => symEl.classList.remove('win-blink'), 1200);
+            }
+        });
+    }
+
+    initReels();
+</script>
+
+</body>
+</html>

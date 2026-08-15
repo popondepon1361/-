@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ヨーロピアン・VIPルーレット</title>
+  <style>
+    body {
+      background-color: #082112;
+      color: #f0e6d2;
+      font-family: 'Georgia', 'Yu Mincho', serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      margin: 0 0 10px 0;
+      color: #e5c158;
+      text-shadow: 2px 2px 6px #000;
+      letter-spacing: 2px;
+      font-size: 30px;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: radial-gradient(circle, rgba(20,60,35,0.8) 0%, rgba(5,20,10,0.95) 100%);
+      padding: 25px 40px;
+      border-radius: 25px;
+      border: 4px solid #c59b27;
+      box-shadow: 0 0 30px rgba(0,0,0,0.9), inset 0 0 15px rgba(197,155,39,0.3);
+    }
+
+    canvas {
+      background-color: transparent;
+      margin: 10px 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      background: rgba(20, 20, 20, 0.9);
+      padding: 18px 25px;
+      border-radius: 12px;
+      border: 1px solid #775823;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    label {
+      font-weight: bold;
+      color: #dfb76c;
+      font-size: 14px;
+    }
+
+    select, input, button {
+      padding: 8px 12px;
+      font-size: 14px;
+      border-radius: 5px;
+      border: 1px solid #dfb76c;
+      background: #2b2b2b;
+      color: #fff;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: #ffd700;
+      box-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+    }
+
+    .btn-spin {
+      background: linear-gradient(135deg, #d4af37, #8a6d1c);
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 9px 16px;
+      border: none;
+      border-radius: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+    }
+
+    .btn-spin:hover {
+      background: linear-gradient(135deg, #ffe066, #b38f24);
+      transform: translateY(-1px);
+    }
+
+    .btn-ball-stop {
+      background: linear-gradient(135deg, #e67e22, #964d0d);
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 9px 16px;
+      border: none;
+      border-radius: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+    }
+
+    .btn-ball-stop:hover {
+      background: linear-gradient(135deg, #f39c12, #b85d11);
+      transform: translateY(-1px);
+    }
+
+    .btn-wheel-stop {
+      background: linear-gradient(135deg, #cc2b2b, #7a1414);
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 9px 16px;
+      border: none;
+      border-radius: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+    }
+
+    .btn-wheel-stop:hover {
+      background: linear-gradient(135deg, #ff4d4d, #991b1b);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .result {
+      margin-top: 15px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #ffd700;
+      height: 30px;
+      text-shadow: 1px 1px 3px #000;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>EUROPEAN ROULETTE</h1>
+  <canvas id="rouletteCanvas" width="620" height="620"></canvas>
+  
+  <div class="controls">
+    <div class="control-group">
+      <label for="rigToggle">制御機能:</label>
+      <select id="rigToggle">
+        <option value="off">OFF（ランダム）</option>
+        <option value="on">ON（狙い撃ち）</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="targetNum">狙う番号 (0-36):</label>
+      <input type="number" id="targetNum" min="0" max="36" value="17" style="width: 55px;">
+    </div>
+
+    <button id="spinBtn" class="btn-spin" onclick="spin()">SPIN</button>
+    <button id="ballStopBtn" class="btn-ball-stop" onclick="stopBall()" disabled>球 STOP</button>
+    <button id="wheelStopBtn" class="btn-wheel-stop" onclick="stopWheel()" disabled>外枠 STOP</button>
+  </div>
+
+  <div class="result" id="resultText"></div>
+</div>
+
+<script>
+  const numbers = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+  const redNumbers = [32, 19, 21, 25, 34, 27, 36, 30, 23, 5, 16, 33, 1, 14, 9, 18, 7, 3];
+
+  const canvas = document.getElementById('rouletteCanvas');
+  const ctx = canvas.getContext('2d');
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+
+  const outerBowlRadius = 290;
+  const trackRadius     = 250;
+  const pocketOuterRad  = 205;
+  const pocketInnerRad  = 120;
+  const centerTurretRad = 95;
+
+  const ballStopRadius  = pocketOuterRad - 17;
+  const textRadius      = pocketInnerRad + 20;
+
+  let wheelAngle = 0;
+  let wheelSpeed = 0;
+
+  let ball = {
+    angle: 0,
+    speed: 0,
+    radius: trackRadius - 15,
+    dir: -1,
+    targetIdx: null,
+    isStopped: false,
+    bounceOffset: 0,
+    descentRounds: 0 // 下降後の回転カウント
+  };
+
+  let isSpinning = false;
+  let ballStopRequested = false;
+  let wheelStopRequested = false;
+
+  function drawWheel() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. マホガニーウッドボウル（外枠）
+    let woodGrad = ctx.createRadialGradient(centerX, centerY, pocketOuterRad, centerX, centerY, outerBowlRadius);
+    woodGrad.addColorStop(0, '#3a1805');
+    woodGrad.addColorStop(0.4, '#6a2f0c');
+    woodGrad.addColorStop(0.8, '#1c0a02');
+    woodGrad.addColorStop(1, '#4a1e06');
+    
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, outerBowlRadius, 0, Math.PI * 2);
+    ctx.fillStyle = woodGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#220a00';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 2. ボールトラック
+    let trackGrad = ctx.createRadialGradient(centerX, centerY, pocketOuterRad, centerX, centerY, trackRadius);
+    trackGrad.addColorStop(0, '#111');
+    trackGrad.addColorStop(0.5, '#2a2a2a');
+    trackGrad.addColorStop(1, '#050505');
+    
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, trackRadius, 0, Math.PI * 2);
+    ctx.fillStyle = trackGrad;
+    ctx.fill();
+
+    // リム装飾
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, trackRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, pocketOuterRad, 0, Math.PI * 2);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 3. デフレクター
+    for (let i = 0; i < 8; i++) {
+      let defAngle = (Math.PI / 4) * i;
+      let dx = centerX + (trackRadius - 12) * Math.cos(defAngle);
+      let dy = centerY + (trackRadius - 12) * Math.sin(defAngle);
+      
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.rotate(defAngle);
+      ctx.beginPath();
+      ctx.moveTo(-6, -3);
+      ctx.lineTo(0, -6);
+      ctx.lineTo(6, -3);
+      ctx.lineTo(0, 6);
+      ctx.closePath();
+      ctx.fillStyle = '#ffe58f';
+      ctx.fill();
+      ctx.strokeStyle = '#8a6d1c';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. ポケット描画
+    const sliceAngle = (Math.PI * 2) / numbers.length;
+    for (let i = 0; i < numbers.length; i++) {
+      let num = numbers[i];
+      let startAngle = wheelAngle + i * sliceAngle;
+      let endAngle = startAngle + sliceAngle;
+
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, pocketOuterRad, startAngle, endAngle);
+      ctx.arc(centerX, centerY, pocketInnerRad, endAngle, startAngle, true);
+      ctx.closePath();
+
+      if (num === 0) {
+        ctx.fillStyle = '#0f8a3c';
+      } else if (redNumbers.includes(num)) {
+        ctx.fillStyle = '#b81414';
+      } else {
+        ctx.fillStyle = '#1a1a1a';
+      }
+      ctx.fill();
+      
+      ctx.strokeStyle = '#e5c158';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(startAngle + sliceAngle / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 17px Georgia, serif';
+      ctx.fillText(num, textRadius, 0);
+      ctx.restore();
+    }
+
+    // 5. ターレット（中央軸）
+    let turretGrad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, centerTurretRad);
+    turretGrad.addColorStop(0, '#fff3a8');
+    turretGrad.addColorStop(0.3, '#d4af37');
+    turretGrad.addColorStop(0.7, '#8a6d1c');
+    turretGrad.addColorStop(1, '#3a2b03');
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, centerTurretRad, 0, Math.PI * 2);
+    ctx.fillStyle = turretGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#ffe58f';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 6. ボール描画
+    drawBall();
+  }
+
+  function drawBall() {
+    let currentRadius = ball.radius + ball.bounceOffset;
+    let bx = centerX + currentRadius * Math.cos(ball.angle);
+    let by = centerY + currentRadius * Math.sin(ball.angle);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+    
+    let ballGrad = ctx.createRadialGradient(bx - 2, by - 2, 1, bx, by, 7.5);
+    ballGrad.addColorStop(0, '#ffffff');
+    ballGrad.addColorStop(0.7, '#f4eee0');
+    ballGrad.addColorStop(1, '#c2bba8');
+
+    ctx.fillStyle = ballGrad;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 2;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function spin() {
+    if (isSpinning) return;
+    isSpinning = true;
+    ballStopRequested = false;
+    wheelStopRequested = false;
+
+    document.getElementById('spinBtn').disabled = true;
+    document.getElementById('ballStopBtn').disabled = false;
+    document.getElementById('wheelStopBtn').disabled = false;
+    document.getElementById('resultText').innerText = '';
+
+    const isRigged = document.getElementById('rigToggle').value === 'on';
+    const targetNum = parseInt(document.getElementById('targetNum').value);
+
+    wheelAngle = wheelAngle % (Math.PI * 2);
+    wheelSpeed = 0.045;
+
+    ball = {
+      angle: (wheelAngle + Math.random() * Math.PI * 2) % (Math.PI * 2),
+      speed: 0.16,
+      radius: trackRadius - 15,
+      dir: -1,
+      targetIdx: isRigged ? numbers.indexOf(targetNum) : null,
+      isStopped: false,
+      bounceOffset: 0,
+      descentRounds: 0 // 下降後の回転角度の累積（ラジアン）
+    };
+
+    animate();
+  }
+
+  function stopBall() {
+    if (isSpinning && !ballStopRequested) {
+      ballStopRequested = true;
+      document.getElementById('ballStopBtn').disabled = true;
+    }
+  }
+
+  function stopWheel() {
+    if (isSpinning && !wheelStopRequested) {
+      wheelStopRequested = true;
+      document.getElementById('wheelStopBtn').disabled = true;
+    }
+  }
+
+  function animate() {
+    let sliceAngle = (Math.PI * 2) / numbers.length;
+
+    // --- 1. ホイールの減速制御 ---
+    if (wheelStopRequested) {
+      wheelSpeed *= 0.92;
+    } else if (ball.isStopped) {
+      wheelSpeed *= 0.985;
+    } else {
+      wheelSpeed *= 0.9993;
+    }
+
+    if (wheelSpeed < 0.0002) wheelSpeed = 0;
+    wheelAngle += wheelSpeed;
+
+    // --- 2. ボールの動き制御 ---
+    if (!ball.isStopped) {
+      if (ballStopRequested) {
+        ball.speed *= 0.88;
+      } else {
+        ball.speed *= 0.9988;
+      }
+
+      // トラックからのゆっくりとした下降
+      if ((ball.speed < 0.08 || ballStopRequested) && ball.radius > ballStopRadius) {
+        ball.radius -= 0.15;
+      }
+
+      // ポケット外周領域（枠の上）に降りてからの周回距離をカウント
+      if (ball.radius <= ballStopRadius + 10) {
+        ball.descentRounds += ball.speed;
+      }
+
+      // バウンド（仕切りを越える跳ね）の演出
+      if (ball.radius <= ballStopRadius + 15 && !ballStopRequested) {
+        let bouncePower = Math.max(0, ball.speed * 60);
+        ball.bounceOffset = Math.abs(Math.sin(Date.now() * 0.015)) * bouncePower;
+      } else {
+        ball.bounceOffset = 0;
+      }
+
+      // --- 3. 3〜4回転（約7πラジアン）経過後に溝へ嵌め込む処理 ---
+      // 3.5回転（7 * Math.PI）を経過しているか、またはSTOPボタンが押された場合のみ嵌め込みを開始
+      const targetRounds = Math.PI * 7; 
+
+      if (ball.targetIdx !== null) {
+        let targetAngle = wheelAngle + ball.targetIdx * sliceAngle + sliceAngle / 2;
+
+        if (ball.descentRounds >= targetRounds || ballStopRequested) {
+          let diff = (targetAngle - ball.angle) % (Math.PI * 2);
+          if (diff > Math.PI) diff -= Math.PI * 2;
+          if (diff < -Math.PI) diff += Math.PI * 2;
+
+          let easing = ballStopRequested ? 0.2 : 0.02;
+          ball.angle += diff * easing;
+
+          if (Math.abs(diff) < 0.005 && ball.radius <= ballStopRadius) {
+            ball.angle = targetAngle;
+            ball.speed = wheelSpeed;
+            ball.bounceOffset = 0;
+            ball.isStopped = true;
+          }
+        } else {
+          ball.angle += ball.speed * ball.dir;
+        }
+      } 
+      else {
+        // 通常（ランダム）モード
+        if (ball.descentRounds >= targetRounds || ballStopRequested) {
+          let currentRelAngle = (ball.angle - wheelAngle) % (Math.PI * 2);
+          if (currentRelAngle < 0) currentRelAngle += Math.PI * 2;
+
+          let nearestIdx = Math.floor(currentRelAngle / sliceAngle);
+          let centerAngle = wheelAngle + nearestIdx * sliceAngle + sliceAngle / 2;
+
+          let diff = (centerAngle - ball.angle) % (Math.PI * 2);
+          if (diff > Math.PI) diff -= Math.PI * 2;
+          if (diff < -Math.PI) diff += Math.PI * 2;
+
+          ball.angle += diff * 0.05;
+
+          if (Math.abs(diff) < 0.005 && ball.radius <= ballStopRadius) {
+            ball.angle = centerAngle;
+            ball.speed = wheelSpeed;
+            ball.bounceOffset = 0;
+            ball.isStopped = true;
+          }
+        } else {
+          ball.angle += ball.speed * ball.dir;
+        }
+      }
+    } else {
+      // 溝に入った後はホイールと同期
+      ball.angle += wheelSpeed;
+    }
+
+    drawWheel();
+
+    if (wheelSpeed > 0 || !ball.isStopped) {
+      requestAnimationFrame(animate);
+    } else {
+      isSpinning = false;
+      document.getElementById('spinBtn').disabled = false;
+      document.getElementById('ballStopBtn').disabled = true;
+      document.getElementById('wheelStopBtn').disabled = true;
+      showResult();
+    }
+  }
+
+  function showResult() {
+    let sliceAngle = (Math.PI * 2) / numbers.length;
+    let normalizedAngle = (ball.angle - wheelAngle) % (Math.PI * 2);
+    if (normalizedAngle < 0) normalizedAngle += Math.PI * 2;
+
+    let idx = Math.floor(normalizedAngle / sliceAngle);
+    let winNum = numbers[idx];
+
+    let colorStr = 'BLACK';
+    if (winNum === 0) colorStr = 'GREEN';
+    else if (redNumbers.includes(winNum)) colorStr = 'RED';
+
+    document.getElementById('resultText').innerText = `WINNING NUMBER: ${winNum} (${colorStr})`;
+  }
+
+  drawWheel();
+</script>
+
+</body>
+</html>
